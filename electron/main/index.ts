@@ -1,86 +1,49 @@
 import { app, BrowserWindow } from 'electron';
-import { join } from 'node:path';
-import { APP_NAME } from '@shared/constants/app';
+import { registerIpcHandlers } from './ipc/register-handlers';
+import { createMainWindow, focusWindow } from './windows/main-window';
 
-function configureContentSecurityPolicy(window: BrowserWindow): void {
-  const rendererDevUrl = process.env['ELECTRON_RENDERER_URL'];
-  const isDev = !app.isPackaged && Boolean(rendererDevUrl);
+let mainWindow: BrowserWindow | null = null;
 
-  const cspDirectives = isDev
-    ? [
-        "default-src 'self'",
-        `script-src 'self' 'unsafe-inline' ${rendererDevUrl}`,
-        "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data:",
-        `connect-src 'self' ${rendererDevUrl} ws://localhost:* ws://127.0.0.1:*`
-      ]
-    : [
-        "default-src 'self'",
-        "script-src 'self'",
-        "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data:",
-        "connect-src 'self'"
-      ];
+function openMainWindow(): void {
+  const window = createMainWindow();
+  mainWindow = window;
 
-  const cspHeader = cspDirectives.join('; ');
+  window.on('closed', () => {
+    if (mainWindow === window) {
+      mainWindow = null;
+    }
+  });
+}
 
-  window.webContents.session.webRequest.onHeadersReceived((details, callback) => {
-    callback({
-      responseHeaders: {
-        ...details.responseHeaders,
-        'Content-Security-Policy': [cspHeader]
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
+
+if (!hasSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      focusWindow(mainWindow);
+    } else {
+      openMainWindow();
+    }
+  });
+
+  void app.whenReady().then(() => {
+    registerIpcHandlers();
+    openMainWindow();
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        openMainWindow();
+      } else {
+        focusWindow(mainWindow);
       }
     });
   });
-}
 
-function createMainWindow(): BrowserWindow {
-  const mainWindow = new BrowserWindow({
-    title: APP_NAME,
-    width: 1120,
-    height: 720,
-    minWidth: 960,
-    minHeight: 600,
-    show: false,
-    autoHideMenuBar: true,
-    webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+      app.quit();
     }
   });
-
-  configureContentSecurityPolicy(mainWindow);
-
-  mainWindow.once('ready-to-show', () => {
-    mainWindow.show();
-  });
-
-  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-
-  const rendererDevUrl = process.env['ELECTRON_RENDERER_URL'];
-  if (!app.isPackaged && rendererDevUrl) {
-    void mainWindow.loadURL(rendererDevUrl);
-  } else {
-    void mainWindow.loadFile(join(__dirname, '../renderer/index.html'));
-  }
-
-  return mainWindow;
 }
-
-void app.whenReady().then(() => {
-  createMainWindow();
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createMainWindow();
-    }
-  });
-});
-
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
-});

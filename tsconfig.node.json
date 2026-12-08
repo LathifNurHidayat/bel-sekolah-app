@@ -27,6 +27,6 @@
     "vitest.config.ts",
     "electron/**/*",
     "shared/**/*",
-    "tests/**/*"
+    "tests/unit/**/*"
   ]
 }

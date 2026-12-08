@@ -7,7 +7,7 @@
 
 .card {
   width: 100%;
-  max-width: 480px;
+  max-width: 560px;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -37,14 +37,72 @@
 .metaRow {
   display: flex;
   justify-content: space-between;
+  gap: 16px;
   font-size: 0.875rem;
 }
 
 .metaRow dt {
   color: var(--color-text-muted);
+  flex-shrink: 0;
 }
 
 .metaRow dd {
   margin: 0;
   font-weight: 500;
+  text-align: right;
+}
+
+.pathValue {
+  word-break: break-all;
+}
+
+.pingForm {
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+  display: grid;
+  gap: 8px;
+}
+
+.pingLabel {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.pingControls {
+  display: flex;
+  gap: 8px;
+}
+
+.pingInput {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.pingButton {
+  padding: 8px 14px;
+  border: 1px solid var(--color-accent);
+  border-radius: 6px;
+  background-color: var(--color-accent);
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pingButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pingFeedback {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  word-break: break-word;
 }

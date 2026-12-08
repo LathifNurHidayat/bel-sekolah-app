@@ -1,0 +1,85 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { SchoolBellAPI } from '@shared/contracts/api';
+import { ipcClient, isIpcBridgeAvailable } from '@/lib/ipc-client';
+
+const globalWithWindow = globalThis as unknown as { window?: { schoolBellAPI?: SchoolBellAPI } };
+const originalWindow = globalWithWindow.window;
+
+afterEach(() => {
+  if (originalWindow === undefined) {
+    delete globalWithWindow.window;
+  } else {
+    globalWithWindow.window = originalWindow;
+  }
+});
+
+describe('ipcClient', () => {
+  it('returns SYSTEM_ERROR when Electron preload bridge is unavailable', async () => {
+    delete globalWithWindow.window;
+
+    expect(isIpcBridgeAvailable()).toBe(false);
+    expect(ipcClient.app.getRuntimeInfo()).toBeNull();
+
+    const status = await ipcClient.app.getStatus();
+    expect(status).toEqual({
+      ok: false,
+      error: {
+        code: 'SYSTEM_ERROR',
+        message: 'Electron preload bridge tidak tersedia.'
+      }
+    });
+
+    const ping = await ipcClient.system.ping({ message: 'halo' });
+    expect(ping).toEqual({
+      ok: false,
+      error: {
+        code: 'SYSTEM_ERROR',
+        message: 'Electron preload bridge tidak tersedia.'
+      }
+    });
+  });
+
+  it('forwards requests to window.schoolBellAPI when available', async () => {
+    const mockApi: SchoolBellAPI = {
+      app: {
+        getRuntimeInfo: vi.fn(() => ({
+          name: 'School Bell Scheduler',
+          platform: 'linux' as const,
+          versions: { electron: '39.8.10', chrome: '142.0.0.0', node: '22.0.0' }
+        })),
+        getStatus: vi.fn(async () => ({
+          ok: true as const,
+          data: {
+            appName: 'School Bell Scheduler',
+            version: '0.1.0',
+            platform: 'linux' as const,
+            isPackaged: false,
+            userDataPath: '/tmp/school-bell',
+            uptimeSeconds: 12
+          }
+        }))
+      },
+      system: {
+        ping: vi.fn(async (input) => ({
+          ok: true as const,
+          data: {
+            reply: `Main process menerima: ${input.message}`,
+            receivedAt: '2026-12-09T00:00:00.000Z'
+          }
+        }))
+      }
+    };
+
+    globalWithWindow.window = { schoolBellAPI: mockApi };
+
+    expect(isIpcBridgeAvailable()).toBe(true);
+    expect(ipcClient.app.getRuntimeInfo()?.name).toBe('School Bell Scheduler');
+
+    const status = await ipcClient.app.getStatus();
+    expect(status.ok).toBe(true);
+
+    const ping = await ipcClient.system.ping({ message: 'tes' });
+    expect(mockApi.system.ping).toHaveBeenCalledWith({ message: 'tes' });
+    expect(ping.ok).toBe(true);
+  });
+});
