@@ -2,6 +2,7 @@ import { ipcMain } from 'electron';
 import { z } from 'zod';
 import type { IpcChannel } from '@shared/constants/ipc';
 import type { IpcResponse } from '@shared/contracts/ipc';
+import { appLogger } from '../services/logging/logger';
 
 /** Represents expected business or operational failures safe to display to the user. */
 export class OperationalError extends Error {
@@ -60,7 +61,9 @@ export async function executeValidatedIpc<TSchema extends z.ZodType, TOutput>(
       };
     }
 
-    console.error('[IPC] Unhandled internal error:', error);
+    appLogger.error('APPLICATION', 'Unhandled IPC internal error', {
+      reason: error instanceof Error ? error.message : String(error)
+    });
     return {
       ok: false,
       error: {

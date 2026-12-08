@@ -16,6 +16,9 @@ export interface AppStatus {
   platform: NodeJS.Platform;
   isPackaged: boolean;
   userDataPath: string;
+  logsDir: string;
+  databaseReady: boolean;
+  schemaVersion: number;
   uptimeSeconds: number;
 }
 

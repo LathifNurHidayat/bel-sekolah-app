@@ -1,5 +1,5 @@
-import { registerAppHandlers } from './app-handlers';
+import { registerAppHandlers, type AppIpcDependencies } from './app-handlers';
 
-export function registerIpcHandlers(): void {
-  registerAppHandlers();
+export function registerIpcHandlers(deps: AppIpcDependencies): void {
+  registerAppHandlers(deps);
 }

@@ -78,8 +78,22 @@ export function App() {
             <dd>{appStatus?.version ?? '-'}</dd>
           </div>
           <div className={styles.metaRow}>
+            <dt>Database SQLite</dt>
+            <dd>
+              {appStatus
+                ? appStatus.databaseReady
+                  ? `Ready (Schema v${appStatus.schemaVersion})`
+                  : 'Unavailable'
+                : '-'}
+            </dd>
+          </div>
+          <div className={styles.metaRow}>
             <dt>User Data Path</dt>
             <dd className={styles.pathValue}>{appStatus?.userDataPath ?? statusError ?? '-'}</dd>
+          </div>
+          <div className={styles.metaRow}>
+            <dt>Logs Path</dt>
+            <dd className={styles.pathValue}>{appStatus?.logsDir ?? '-'}</dd>
           </div>
         </dl>
 

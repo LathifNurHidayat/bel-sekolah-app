@@ -55,6 +55,9 @@ describe('ipcClient', () => {
             platform: 'linux' as const,
             isPackaged: false,
             userDataPath: '/tmp/school-bell',
+            logsDir: '/tmp/school-bell/logs',
+            databaseReady: true,
+            schemaVersion: 1,
             uptimeSeconds: 12
           }
         }))
