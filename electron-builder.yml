@@ -1,0 +1,40 @@
+appId: com.belschool.app
+productName: School Bell Scheduler
+directories:
+  buildResources: resources
+  output: release
+files:
+  - out/**/*
+  - package.json
+  - "!node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}"
+  - "!node_modules/.cache"
+asar: true
+asarUnpack:
+  - "**/*.node"
+extraResources:
+  - from: migrations
+    to: migrations
+    filter:
+      - "**/*.sql"
+  - from: resources
+    to: resources
+    filter:
+      - "**/*"
+linux:
+  icon: resources/icon.png
+  category: Utility
+  target:
+    - target: AppImage
+      arch:
+        - x64
+win:
+  icon: resources/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true

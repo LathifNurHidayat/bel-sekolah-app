@@ -1,15 +1,39 @@
 import { app, BrowserWindow } from 'electron';
 import { registerIpcHandlers } from './ipc/register-handlers';
 import { DatabaseService, resolveMigrationsDir } from './services/database/database-service';
+import { ApplicationLifecycleService } from './services/lifecycle/app-lifecycle-service';
 import { appLogger, initializeLogger } from './services/logging/logger';
 import { ensureAppStoragePaths } from './services/storage/app-paths';
+import { resolveResourcePath } from './services/storage/resource-paths';
+import { TrayService } from './tray/tray-service';
 import { createMainWindow, focusWindow } from './windows/main-window';
 
 let mainWindow: BrowserWindow | null = null;
-let databaseService: DatabaseService | null = null;
+const lifecycleService = new ApplicationLifecycleService();
+let shutdownCompleted = false;
 
-function openMainWindow(): void {
-  const window = createMainWindow();
+function getResourceOptions() {
+  return {
+    isPackaged: app.isPackaged,
+    appPath: app.getAppPath(),
+    resourcesPath: process.resourcesPath
+  };
+}
+
+function openOrFocusMainWindow(): void {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    focusWindow(mainWindow);
+    return;
+  }
+
+  const window = createMainWindow({
+    iconPath: resolveResourcePath('icon.png', getResourceOptions()),
+    shouldHideOnClose: () => !lifecycleService.isApplicationQuitting(),
+    onHiddenToTray: () => {
+      appLogger.info('APPLICATION', 'Window hidden to system tray');
+    }
+  });
+
   mainWindow = window;
 
   window.on('closed', () => {
@@ -29,19 +53,34 @@ async function bootstrapApplication(): Promise<void> {
     isPackaged: app.isPackaged
   });
 
+  const resourceOptions = getResourceOptions();
   const dbService = new DatabaseService({
     databaseFile: storagePaths.databaseFile,
-    migrationsDir: resolveMigrationsDir({
-      isPackaged: app.isPackaged,
-      appPath: app.getAppPath(),
-      resourcesPath: process.resourcesPath
-    })
+    migrationsDir: resolveMigrationsDir(resourceOptions)
   });
   dbService.initialize();
-  databaseService = dbService;
+  lifecycleService.registerShutdownHook('database', () => {
+    dbService.close();
+  });
+
+  const trayService = new TrayService({
+    iconPath: resolveResourcePath('tray-icon.png', resourceOptions),
+    onOpenWindow: () => {
+      openOrFocusMainWindow();
+    },
+    onRequestExit: () => {
+      appLogger.info('APPLICATION', 'Exit requested from system tray');
+      lifecycleService.markQuitting();
+      app.quit();
+    }
+  });
+  trayService.initialize();
+  lifecycleService.registerShutdownHook('tray', () => {
+    trayService.destroy();
+  });
 
   registerIpcHandlers({ databaseService: dbService, storagePaths });
-  openMainWindow();
+  openOrFocusMainWindow();
 }
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
@@ -50,11 +89,7 @@ if (!hasSingleInstanceLock) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      focusWindow(mainWindow);
-    } else {
-      openMainWindow();
-    }
+    openOrFocusMainWindow();
   });
 
   void app.whenReady().then(async () => {
@@ -64,27 +99,31 @@ if (!hasSingleInstanceLock) {
       appLogger.error('APPLICATION', 'Application bootstrap failed', {
         reason: error instanceof Error ? error.message : String(error)
       });
+      lifecycleService.markQuitting();
       app.quit();
       return;
     }
 
     app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) {
-        openMainWindow();
-      } else {
-        focusWindow(mainWindow);
-      }
+      openOrFocusMainWindow();
     });
   });
 
-  app.on('will-quit', () => {
-    databaseService?.close();
-    databaseService = null;
-    appLogger.info('APPLICATION', 'Application shutdown complete');
+  app.on('before-quit', (event) => {
+    lifecycleService.markQuitting();
+    if (!shutdownCompleted) {
+      event.preventDefault();
+      void lifecycleService.runShutdownHooks().finally(() => {
+        shutdownCompleted = true;
+        appLogger.info('APPLICATION', 'Application shutdown complete');
+        app.quit();
+      });
+    }
   });
 
+  // Keep running in system tray when all windows are closed unless quitting explicitly.
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') {
+    if (lifecycleService.isApplicationQuitting() && process.platform !== 'darwin') {
       app.quit();
     }
   });

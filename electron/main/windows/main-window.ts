@@ -2,6 +2,12 @@ import { app, BrowserWindow } from 'electron';
 import { join } from 'node:path';
 import { APP_NAME } from '@shared/constants/app';
 
+export interface MainWindowOptions {
+  iconPath?: string;
+  shouldHideOnClose?: () => boolean;
+  onHiddenToTray?: () => void;
+}
+
 function configureContentSecurityPolicy(window: BrowserWindow): void {
   const rendererDevUrl = process.env['ELECTRON_RENDERER_URL'];
   const isDev = !app.isPackaged && Boolean(rendererDevUrl);
@@ -34,8 +40,8 @@ function configureContentSecurityPolicy(window: BrowserWindow): void {
   });
 }
 
-/** Creates the primary application window with mandatory Electron isolation settings. */
-export function createMainWindow(): BrowserWindow {
+/** Creates the primary application window with mandatory Electron isolation and close-to-tray support. */
+export function createMainWindow(options: MainWindowOptions = {}): BrowserWindow {
   const mainWindow = new BrowserWindow({
     title: APP_NAME,
     width: 1120,
@@ -44,6 +50,7 @@ export function createMainWindow(): BrowserWindow {
     minHeight: 600,
     show: false,
     autoHideMenuBar: true,
+    ...(options.iconPath ? { icon: options.iconPath } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -56,6 +63,14 @@ export function createMainWindow(): BrowserWindow {
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
+  });
+
+  mainWindow.on('close', (event) => {
+    if (options.shouldHideOnClose?.()) {
+      event.preventDefault();
+      mainWindow.hide();
+      options.onHiddenToTray?.();
+    }
   });
 
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
