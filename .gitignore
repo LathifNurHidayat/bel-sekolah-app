@@ -1,0 +1,11 @@
+AGENTS.md
+.agent
+
+node_modules/
+out/
+dist/
+release/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
