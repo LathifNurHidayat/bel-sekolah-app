@@ -116,6 +116,24 @@ describe('ipcClient', () => {
           error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
         })),
         preview: vi.fn(async () => ({ ok: true as const, data: idleState }))
+      },
+      announcement: {
+        list: vi.fn(async () => ({ ok: true as const, data: [] })),
+        listVoices: vi.fn(async () => ({ ok: true as const, data: [] })),
+        create: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        update: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        delete: vi.fn(async () => ({ ok: true as const, data: { id: 1 } })),
+        generate: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        preview: vi.fn(async () => ({ ok: true as const, data: idleState }))
       }
     };
 

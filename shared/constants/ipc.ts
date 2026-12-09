@@ -17,7 +17,14 @@ export const IPC_CHANNELS = {
   PLAYLIST_ADD_ITEM: 'playlist:add-item',
   PLAYLIST_REMOVE_ITEM: 'playlist:remove-item',
   PLAYLIST_REORDER_ITEMS: 'playlist:reorder-items',
-  PLAYLIST_PREVIEW: 'playlist:preview'
+  PLAYLIST_PREVIEW: 'playlist:preview',
+  ANNOUNCEMENT_LIST: 'announcement:list',
+  ANNOUNCEMENT_VOICES: 'announcement:voices',
+  ANNOUNCEMENT_CREATE: 'announcement:create',
+  ANNOUNCEMENT_UPDATE: 'announcement:update',
+  ANNOUNCEMENT_DELETE: 'announcement:delete',
+  ANNOUNCEMENT_GENERATE: 'announcement:generate',
+  ANNOUNCEMENT_PREVIEW: 'announcement:preview'
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

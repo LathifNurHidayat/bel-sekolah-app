@@ -1,12 +1,15 @@
 import { app, BrowserWindow, protocol } from 'electron';
 import { IPC_CHANNELS } from '@shared/constants/ipc';
 import { registerIpcHandlers } from './ipc/register-handlers';
+import { AnnouncementRepository } from './repositories/announcement-repository';
 import { AudioRepository } from './repositories/audio-repository';
 import { PlaylistRepository } from './repositories/playlist-repository';
 import { SETTING_KEYS, SettingRepository } from './repositories/setting-repository';
 import { AudioEngineService } from './services/audio/audio-engine-service';
 import { AudioLibraryService } from './services/audio/audio-library-service';
 import { PlaylistService } from './services/audio/playlist-service';
+import { AnnouncementService } from './services/tts/announcement-service';
+import { cleanupTempTtsFiles, PiperTtsService } from './services/tts/piper-tts-service';
 import {
   AUDIO_MEDIA_SCHEME,
   ChromiumAudioBackend
@@ -81,6 +84,7 @@ function openOrFocusMainWindow(): void {
 async function bootstrapApplication(): Promise<void> {
   const storagePaths = ensureAppStoragePaths(app.getPath('userData'));
   await initializeLogger(storagePaths.logsDir, app.isPackaged);
+  cleanupTempTtsFiles(storagePaths.tempDir);
 
   appLogger.info('APPLICATION', 'Application starting', {
     version: app.getVersion(),
@@ -102,6 +106,7 @@ async function bootstrapApplication(): Promise<void> {
   const settingRepository = new SettingRepository(db);
   const audioRepository = new AudioRepository(db);
   const playlistRepository = new PlaylistRepository(db);
+  const announcementRepository = new AnnouncementRepository(db);
 
   const initialVolume = resolveInitialMasterVolume(settingRepository);
   const audioEngineService = new AudioEngineService(new ChromiumAudioBackend(), initialVolume);
@@ -133,6 +138,19 @@ async function bootstrapApplication(): Promise<void> {
     storagePaths
   );
 
+  const ttsService = new PiperTtsService({
+    tempDir: storagePaths.tempDir,
+    resourceOptions
+  });
+
+  const announcementService = new AnnouncementService(
+    announcementRepository,
+    audioRepository,
+    ttsService,
+    audioEngineService,
+    storagePaths
+  );
+
   const trayService = new TrayService({
     iconPath: resolveResourcePath('tray-icon.png', resourceOptions),
     onOpenWindow: () => {
@@ -155,6 +173,7 @@ async function bootstrapApplication(): Promise<void> {
     audioLibraryService,
     audioEngineService,
     playlistService,
+    announcementService,
     getMainWindow: () => mainWindow
   });
   openOrFocusMainWindow();

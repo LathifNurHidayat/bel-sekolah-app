@@ -1,12 +1,17 @@
 import type {
+  AnnouncementItem,
   AppStatus,
   AudioItem,
   AudioPlaybackState,
   IpcResponse,
   PlaylistSummary,
-  SystemPingResult
+  SystemPingResult,
+  TtsVoiceItem
 } from '@shared/contracts/ipc';
 import type {
+  AnnouncementCreateInput,
+  AnnouncementIdInput,
+  AnnouncementUpdateInput,
   AudioIdInput,
   AudioRenameInput,
   AudioSetVolumeInput,
@@ -57,5 +62,14 @@ export interface SchoolBellAPI {
     removeItem(input: PlaylistRemoveItemInput): Promise<IpcResponse<PlaylistSummary>>;
     reorderItems(input: PlaylistReorderItemsInput): Promise<IpcResponse<PlaylistSummary>>;
     preview(input: PlaylistIdInput): Promise<IpcResponse<AudioPlaybackState>>;
+  };
+  announcement: {
+    list(): Promise<IpcResponse<AnnouncementItem[]>>;
+    listVoices(): Promise<IpcResponse<TtsVoiceItem[]>>;
+    create(input: AnnouncementCreateInput): Promise<IpcResponse<AnnouncementItem>>;
+    update(input: AnnouncementUpdateInput): Promise<IpcResponse<AnnouncementItem>>;
+    delete(input: AnnouncementIdInput): Promise<IpcResponse<{ id: number }>>;
+    generate(input: AnnouncementIdInput): Promise<IpcResponse<AnnouncementItem>>;
+    preview(input: AnnouncementIdInput): Promise<IpcResponse<AudioPlaybackState>>;
   };
 }

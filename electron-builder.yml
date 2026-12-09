@@ -11,15 +11,6 @@ files:
 asar: true
 asarUnpack:
   - "**/*.node"
-extraResources:
-  - from: migrations
-    to: migrations
-    filter:
-      - "**/*.sql"
-  - from: resources
-    to: resources
-    filter:
-      - "**/*"
 linux:
   icon: resources/icon.png
   category: Utility
@@ -27,12 +18,48 @@ linux:
     - target: AppImage
       arch:
         - x64
+  extraResources:
+    - from: migrations
+      to: migrations
+      filter:
+        - "**/*.sql"
+    - from: resources
+      to: resources
+      filter:
+        - "**/*"
+        - "!tts/**"
+    - from: resources/tts/models
+      to: resources/tts/models
+      filter:
+        - "**/*"
+    - from: resources/tts/bin/linux-x64
+      to: resources/tts/bin/linux-x64
+      filter:
+        - "**/*"
 win:
   icon: resources/icon.ico
   target:
     - target: nsis
       arch:
         - x64
+  extraResources:
+    - from: migrations
+      to: migrations
+      filter:
+        - "**/*.sql"
+    - from: resources
+      to: resources
+      filter:
+        - "**/*"
+        - "!tts/**"
+    - from: resources/tts/models
+      to: resources/tts/models
+      filter:
+        - "**/*"
+    - from: resources/tts/bin/win-x64
+      to: resources/tts/bin/win-x64
+      filter:
+        - "**/*"
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true

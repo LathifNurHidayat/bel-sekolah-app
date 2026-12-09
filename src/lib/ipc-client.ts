@@ -1,13 +1,18 @@
 import type { AppRuntimeInfo, SchoolBellAPI } from '@shared/contracts/api';
 import type {
+  AnnouncementItem,
   AppStatus,
   AudioItem,
   AudioPlaybackState,
   IpcResponse,
   PlaylistSummary,
-  SystemPingResult
+  SystemPingResult,
+  TtsVoiceItem
 } from '@shared/contracts/ipc';
 import type {
+  AnnouncementCreateInput,
+  AnnouncementIdInput,
+  AnnouncementUpdateInput,
   AudioIdInput,
   AudioRenameInput,
   AudioSetVolumeInput,
@@ -185,6 +190,57 @@ export const ipcClient = {
         return bridgeUnavailableResponse();
       }
       return api.playlist.preview(input);
+    }
+  },
+  announcement: {
+    async list(): Promise<IpcResponse<AnnouncementItem[]>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.announcement.list();
+    },
+    async listVoices(): Promise<IpcResponse<TtsVoiceItem[]>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.announcement.listVoices();
+    },
+    async create(input: AnnouncementCreateInput): Promise<IpcResponse<AnnouncementItem>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.announcement.create(input);
+    },
+    async update(input: AnnouncementUpdateInput): Promise<IpcResponse<AnnouncementItem>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.announcement.update(input);
+    },
+    async delete(input: AnnouncementIdInput): Promise<IpcResponse<{ id: number }>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.announcement.delete(input);
+    },
+    async generate(input: AnnouncementIdInput): Promise<IpcResponse<AnnouncementItem>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.announcement.generate(input);
+    },
+    async preview(input: AnnouncementIdInput): Promise<IpcResponse<AudioPlaybackState>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.announcement.preview(input);
     }
   }
 };

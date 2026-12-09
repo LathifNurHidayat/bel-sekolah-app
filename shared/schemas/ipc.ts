@@ -84,3 +84,33 @@ export const playlistReorderItemsInputSchema = z.object({
 });
 
 export type PlaylistReorderItemsInput = z.infer<typeof playlistReorderItemsInputSchema>;
+
+export const announcementIdInputSchema = z.object({
+  id: z.number().int().positive('ID pengumuman tidak valid')
+});
+
+export type AnnouncementIdInput = z.infer<typeof announcementIdInputSchema>;
+
+export const announcementCreateInputSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Nama pengumuman tidak boleh kosong')
+    .max(120, 'Nama pengumuman maksimal 120 karakter'),
+  textContent: z
+    .string()
+    .trim()
+    .min(1, 'Teks pengumuman tidak boleh kosong')
+    .max(2000, 'Teks pengumuman maksimal 2000 karakter'),
+  language: z.string().trim().min(2).max(20).optional(),
+  voiceId: z.string().trim().min(1).max(120).nullable().optional(),
+  speed: z.number().min(0.5, 'Kecepatan minimal 0.5x').max(2.0, 'Kecepatan maksimal 2.0x').optional()
+});
+
+export type AnnouncementCreateInput = z.infer<typeof announcementCreateInputSchema>;
+
+export const announcementUpdateInputSchema = announcementCreateInputSchema.extend({
+  id: z.number().int().positive('ID pengumuman tidak valid')
+});
+
+export type AnnouncementUpdateInput = z.infer<typeof announcementUpdateInputSchema>;

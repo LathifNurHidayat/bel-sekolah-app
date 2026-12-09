@@ -3,14 +3,19 @@ import { APP_NAME } from '@shared/constants/app';
 import { IPC_CHANNELS } from '@shared/constants/ipc';
 import type { SchoolBellAPI } from '@shared/contracts/api';
 import type {
+  AnnouncementItem,
   AppStatus,
   AudioItem,
   AudioPlaybackState,
   IpcResponse,
   PlaylistSummary,
-  SystemPingResult
+  SystemPingResult,
+  TtsVoiceItem
 } from '@shared/contracts/ipc';
 import type {
+  AnnouncementCreateInput,
+  AnnouncementIdInput,
+  AnnouncementUpdateInput,
   AudioIdInput,
   AudioRenameInput,
   AudioSetVolumeInput,
@@ -84,6 +89,22 @@ const api: SchoolBellAPI = {
       ipcRenderer.invoke(IPC_CHANNELS.PLAYLIST_REORDER_ITEMS, input),
     preview: (input: PlaylistIdInput): Promise<IpcResponse<AudioPlaybackState>> =>
       ipcRenderer.invoke(IPC_CHANNELS.PLAYLIST_PREVIEW, input)
+  },
+  announcement: {
+    list: (): Promise<IpcResponse<AnnouncementItem[]>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.ANNOUNCEMENT_LIST),
+    listVoices: (): Promise<IpcResponse<TtsVoiceItem[]>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.ANNOUNCEMENT_VOICES),
+    create: (input: AnnouncementCreateInput): Promise<IpcResponse<AnnouncementItem>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.ANNOUNCEMENT_CREATE, input),
+    update: (input: AnnouncementUpdateInput): Promise<IpcResponse<AnnouncementItem>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.ANNOUNCEMENT_UPDATE, input),
+    delete: (input: AnnouncementIdInput): Promise<IpcResponse<{ id: number }>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.ANNOUNCEMENT_DELETE, input),
+    generate: (input: AnnouncementIdInput): Promise<IpcResponse<AnnouncementItem>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.ANNOUNCEMENT_GENERATE, input),
+    preview: (input: AnnouncementIdInput): Promise<IpcResponse<AudioPlaybackState>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.ANNOUNCEMENT_PREVIEW, input)
   }
 };
 

@@ -74,3 +74,27 @@ export interface PlaylistSummary {
   createdAt: string;
   updatedAt: string | null;
 }
+
+export interface TtsVoiceItem {
+  id: string;
+  label: string;
+  language: string;
+}
+
+export type AnnouncementGenerationStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+
+export interface AnnouncementItem {
+  id: number;
+  name: string;
+  textContent: string;
+  language: string;
+  voiceId: string | null;
+  speed: number;
+  generatedAudioId: number | null;
+  generationStatus: AnnouncementGenerationStatus;
+  audioDurationMs: number | null;
+  audioExists: boolean;
+  inUse: boolean;
+  createdAt: string;
+  updatedAt: string | null;
+}

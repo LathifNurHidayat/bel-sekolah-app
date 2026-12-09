@@ -315,3 +315,49 @@
 .playlistItemLabel {
   font-size: 0.8125rem;
 }
+
+.announcementForm {
+  display: grid;
+  gap: 8px;
+}
+
+.announcementRow {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.speedSelect {
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: var(--color-surface);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.textareaInput {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: var(--color-surface);
+  font: inherit;
+  font-size: 0.875rem;
+  resize: vertical;
+}
+
+.formSubmitRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.announcementBody {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+}

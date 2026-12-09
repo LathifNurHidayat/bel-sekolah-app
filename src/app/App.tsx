@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react';
 import { APP_NAME } from '@shared/constants/app';
 import type {
+  AnnouncementItem,
   AppStatus,
   AudioItem,
   AudioPlaybackState,
-  PlaylistSummary
+  PlaylistSummary,
+  TtsVoiceItem
 } from '@shared/contracts/ipc';
+import { AnnouncementPanel } from '@/features/announcement/components/AnnouncementPanel';
 import { AudioEngineBar } from '@/features/audio/components/AudioEngineBar';
 import { AudioLibraryPanel } from '@/features/audio/components/AudioLibraryPanel';
 import { PlaylistPanel } from '@/features/playlist/components/PlaylistPanel';
 import { ipcClient } from '@/lib/ipc-client';
 import styles from './App.module.css';
 
-type ActiveTab = 'library' | 'playlists';
+type ActiveTab = 'library' | 'playlists' | 'announcements';
 
 export function App() {
   const runtimeInfo = ipcClient.app.getRuntimeInfo();
@@ -28,14 +31,19 @@ export function App() {
   });
   const [audioItems, setAudioItems] = useState<AudioItem[]>([]);
   const [playlists, setPlaylists] = useState<PlaylistSummary[]>([]);
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
+  const [ttsVoices, setTtsVoices] = useState<TtsVoiceItem[]>([]);
+
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
+  const [generatingId, setGeneratingId] = useState<number | null>(null);
 
-  async function refreshAllAudioData(): Promise<void> {
-    const [audioRes, playlistRes] = await Promise.all([
+  async function refreshAllMediaData(): Promise<void> {
+    const [audioRes, playlistRes, announcementRes] = await Promise.all([
       ipcClient.audio.list(),
-      ipcClient.playlist.list()
+      ipcClient.playlist.list(),
+      ipcClient.announcement.list()
     ]);
 
     if (audioRes.ok) {
@@ -48,6 +56,12 @@ export function App() {
       setPlaylists(playlistRes.data);
     } else {
       setErrorMessage(playlistRes.error.message);
+    }
+
+    if (announcementRes.ok) {
+      setAnnouncements(announcementRes.data);
+    } else {
+      setErrorMessage(announcementRes.error.message);
     }
   }
 
@@ -72,19 +86,28 @@ export function App() {
       }
     });
 
-    void Promise.all([ipcClient.audio.list(), ipcClient.playlist.list()]).then(
-      ([audioRes, playlistRes]) => {
-        if (!active) {
-          return;
-        }
-        if (audioRes.ok) {
-          setAudioItems(audioRes.data);
-        }
-        if (playlistRes.ok) {
-          setPlaylists(playlistRes.data);
-        }
+    void Promise.all([
+      ipcClient.audio.list(),
+      ipcClient.playlist.list(),
+      ipcClient.announcement.list(),
+      ipcClient.announcement.listVoices()
+    ]).then(([audioRes, playlistRes, announcementRes, voicesRes]) => {
+      if (!active) {
+        return;
       }
-    );
+      if (audioRes.ok) {
+        setAudioItems(audioRes.data);
+      }
+      if (playlistRes.ok) {
+        setPlaylists(playlistRes.data);
+      }
+      if (announcementRes.ok) {
+        setAnnouncements(announcementRes.data);
+      }
+      if (voicesRes.ok) {
+        setTtsVoices(voicesRes.data);
+      }
+    });
 
     const unsubscribe = ipcClient.audio.onStateChanged((nextState) => {
       if (active) {
@@ -112,7 +135,7 @@ export function App() {
 
       if (response.data) {
         setFeedback(`Berhasil mengimpor "${response.data.name}".`);
-        await refreshAllAudioData();
+        await refreshAllMediaData();
       }
     } finally {
       setIsImporting(false);
@@ -142,7 +165,7 @@ export function App() {
     }
 
     setFeedback(`Nama audio diperbarui menjadi "${response.data.name}".`);
-    await refreshAllAudioData();
+    await refreshAllMediaData();
     return true;
   }
 
@@ -157,7 +180,7 @@ export function App() {
     }
 
     setFeedback(`Audio "${item.name}" dihapus.`);
-    await refreshAllAudioData();
+    await refreshAllMediaData();
   }
 
   async function handleStopAudio() {
@@ -188,7 +211,7 @@ export function App() {
     }
 
     setFeedback(`Playlist "${response.data.name}" dibuat.`);
-    await refreshAllAudioData();
+    await refreshAllMediaData();
     return true;
   }
 
@@ -205,7 +228,7 @@ export function App() {
     }
 
     setFeedback(`Playlist diperbarui menjadi "${response.data.name}".`);
-    await refreshAllAudioData();
+    await refreshAllMediaData();
     return true;
   }
 
@@ -218,7 +241,7 @@ export function App() {
     }
 
     setFeedback(`Playlist "${playlist.name}" dihapus.`);
-    await refreshAllAudioData();
+    await refreshAllMediaData();
   }
 
   async function handleAddPlaylistItem(playlistId: number, audioId: number) {
@@ -230,7 +253,7 @@ export function App() {
     }
 
     setFeedback(`Audio ditambahkan ke playlist "${response.data.name}".`);
-    await refreshAllAudioData();
+    await refreshAllMediaData();
   }
 
   async function handleRemovePlaylistItem(playlistId: number, itemId: number) {
@@ -242,7 +265,7 @@ export function App() {
     }
 
     setFeedback(`Item dihapus dari playlist "${response.data.name}".`);
-    await refreshAllAudioData();
+    await refreshAllMediaData();
   }
 
   async function handleReorderPlaylistItems(playlistId: number, orderedItemIds: number[]) {
@@ -253,7 +276,7 @@ export function App() {
       return;
     }
 
-    await refreshAllAudioData();
+    await refreshAllMediaData();
   }
 
   async function handlePreviewPlaylist(playlist: PlaylistSummary) {
@@ -270,12 +293,104 @@ export function App() {
     }
   }
 
+  async function handleCreateAnnouncement(input: {
+    name: string;
+    textContent: string;
+    language: string;
+    voiceId: string;
+    speed: number;
+  }): Promise<boolean> {
+    setErrorMessage(null);
+    const response = await ipcClient.announcement.create(input);
+    if (!response.ok) {
+      setErrorMessage(
+        response.error.details?.name?.[0] ??
+          response.error.details?.textContent?.[0] ??
+          response.error.message
+      );
+      return false;
+    }
+
+    setFeedback(`Pengumuman "${response.data.name}" disimpan. Klik Generate Audio untuk sintesis.`);
+    await refreshAllMediaData();
+    return true;
+  }
+
+  async function handleUpdateAnnouncement(input: {
+    id: number;
+    name: string;
+    textContent: string;
+    language: string;
+    voiceId: string;
+    speed: number;
+  }): Promise<boolean> {
+    setErrorMessage(null);
+    const response = await ipcClient.announcement.update(input);
+    if (!response.ok) {
+      setErrorMessage(
+        response.error.details?.name?.[0] ??
+          response.error.details?.textContent?.[0] ??
+          response.error.message
+      );
+      return false;
+    }
+
+    setFeedback(`Pengumuman "${response.data.name}" diperbarui.`);
+    await refreshAllMediaData();
+    return true;
+  }
+
+  async function handleGenerateAnnouncement(item: AnnouncementItem) {
+    setGeneratingId(item.id);
+    setErrorMessage(null);
+    setFeedback(`Mensintesis suara offline untuk "${item.name}"...`);
+
+    try {
+      const response = await ipcClient.announcement.generate({ id: item.id });
+      if (response.ok) {
+        setFeedback(`Audio pengumuman "${response.data.name}" berhasil dibuat.`);
+      } else {
+        setErrorMessage(response.error.message);
+        setFeedback(null);
+      }
+      await refreshAllMediaData();
+    } finally {
+      setGeneratingId(null);
+    }
+  }
+
+  async function handlePreviewAnnouncement(item: AnnouncementItem) {
+    setErrorMessage(null);
+    setFeedback(`Memutar pengumuman "${item.name}"...`);
+
+    const response = await ipcClient.announcement.preview({ id: item.id });
+    if (response.ok) {
+      setAudioState(response.data);
+      setFeedback(`Selesai memutar pengumuman "${item.name}".`);
+    } else {
+      setErrorMessage(response.error.message);
+      setFeedback(null);
+    }
+  }
+
+  async function handleDeleteAnnouncement(item: AnnouncementItem) {
+    setErrorMessage(null);
+    const response = await ipcClient.announcement.delete({ id: item.id });
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return;
+    }
+
+    setFeedback(`Pengumuman "${item.name}" dihapus.`);
+    await refreshAllMediaData();
+  }
+
   return (
     <main className={styles.container}>
       <section className={styles.card}>
         <h1 className={styles.title}>{runtimeInfo?.name ?? APP_NAME}</h1>
         <p className={styles.subtitle}>
-          Infrastruktur Audio, Playlist &amp; Antarmuka Pengujian (Milestone 2).
+          Audio, Playlist &amp; Pengumuman TTS Offline (Milestone 2 &amp; 3).
         </p>
 
         <dl className={styles.metaList}>
@@ -318,7 +433,16 @@ export function App() {
             className={activeTab === 'playlists' ? styles.tabActive : styles.tabButton}
             onClick={() => setActiveTab('playlists')}
           >
-            Playlist &amp; Uji Sekuensial ({playlists.length})
+            Playlist ({playlists.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'announcements'}
+            className={activeTab === 'announcements' ? styles.tabActive : styles.tabButton}
+            onClick={() => setActiveTab('announcements')}
+          >
+            Pengumuman TTS ({announcements.length})
           </button>
         </div>
 
@@ -335,7 +459,7 @@ export function App() {
             onRename={handleRenameAudio}
             onDelete={handleDeleteAudio}
           />
-        ) : (
+        ) : activeTab === 'playlists' ? (
           <PlaylistPanel
             playlists={playlists}
             audioItems={audioItems}
@@ -347,6 +471,18 @@ export function App() {
             onRemoveItem={handleRemovePlaylistItem}
             onReorderItems={handleReorderPlaylistItems}
             onPreviewPlaylist={handlePreviewPlaylist}
+          />
+        ) : (
+          <AnnouncementPanel
+            announcements={announcements}
+            voices={ttsVoices}
+            audioStatus={audioState.status}
+            generatingId={generatingId}
+            onCreate={handleCreateAnnouncement}
+            onUpdate={handleUpdateAnnouncement}
+            onGenerate={handleGenerateAnnouncement}
+            onPreview={handlePreviewAnnouncement}
+            onDelete={handleDeleteAnnouncement}
           />
         )}
       </section>
