@@ -88,9 +88,15 @@
   color: var(--color-text-muted);
 }
 
-.statusBadge[data-status='playing'] {
+.statusBadge[data-status='playing'],
+.statusBadge[data-status='executing'] {
   border-color: var(--color-accent);
   color: var(--color-accent);
+}
+
+.statusBadge[data-status='running'] {
+  border-color: #15803d;
+  color: #15803d;
 }
 
 .statusBadge[data-status='error'] {
@@ -483,4 +489,10 @@
 .actionErrorInline {
   font-size: 0.75rem;
   color: #dc2626;
+}
+
+.schedulerSummaryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
 }

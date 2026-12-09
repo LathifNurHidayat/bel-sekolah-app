@@ -8,11 +8,13 @@ import type {
   AppStatus,
   AudioItem,
   AudioPlaybackState,
+  ExecutionHistoryItem,
   IpcResponse,
   PlaylistSummary,
   ScheduleItem,
   SchedulePeriodItem,
   ScheduleProfileItem,
+  SchedulerState,
   SystemPingResult,
   TtsVoiceItem
 } from '@shared/contracts/ipc';
@@ -47,6 +49,7 @@ import type {
   ScheduleListInput,
   ScheduleSetActiveInput,
   ScheduleUpdateInput,
+  SchedulerExecutionsListInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -173,6 +176,29 @@ const api: SchoolBellAPI = {
       ipcRenderer.invoke(IPC_CHANNELS.SCHEDULE_ACTION_REORDER, input),
     previewActions: (input: ScheduleIdInput): Promise<IpcResponse<AudioPlaybackState>> =>
       ipcRenderer.invoke(IPC_CHANNELS.SCHEDULE_PREVIEW_ACTIONS, input)
+  },
+  scheduler: {
+    getState: (): Promise<IpcResponse<SchedulerState>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SCHEDULER_GET_STATE),
+    start: (): Promise<IpcResponse<SchedulerState>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SCHEDULER_START),
+    stop: (): Promise<IpcResponse<SchedulerState>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SCHEDULER_STOP),
+    recalculate: (): Promise<IpcResponse<SchedulerState>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SCHEDULER_RECALCULATE),
+    listExecutions: (
+      input?: SchedulerExecutionsListInput
+    ): Promise<IpcResponse<ExecutionHistoryItem[]>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SCHEDULER_LIST_EXECUTIONS, input),
+    onStateChanged: (callback: (state: SchedulerState) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, state: SchedulerState) => {
+        callback(state);
+      };
+      ipcRenderer.on(IPC_CHANNELS.SCHEDULER_STATE_CHANGED, listener);
+      return () => {
+        ipcRenderer.removeListener(IPC_CHANNELS.SCHEDULER_STATE_CHANGED, listener);
+      };
+    }
   }
 };
 

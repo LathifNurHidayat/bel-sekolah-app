@@ -9,6 +9,8 @@ import type {
   ScheduleItem,
   SchedulePeriodItem,
   ScheduleProfileItem,
+  ExecutionHistoryItem,
+  SchedulerState,
   SystemPingResult,
   TtsVoiceItem
 } from '@shared/contracts/ipc';
@@ -43,6 +45,7 @@ import type {
   ScheduleListInput,
   ScheduleSetActiveInput,
   ScheduleUpdateInput,
+  SchedulerExecutionsListInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -119,5 +122,13 @@ export interface SchoolBellAPI {
     removeAction(input: ScheduleActionRemoveInput): Promise<IpcResponse<ScheduleItem>>;
     reorderActions(input: ScheduleActionReorderInput): Promise<IpcResponse<ScheduleItem>>;
     previewActions(input: ScheduleIdInput): Promise<IpcResponse<AudioPlaybackState>>;
+  };
+  scheduler: {
+    getState(): Promise<IpcResponse<SchedulerState>>;
+    start(): Promise<IpcResponse<SchedulerState>>;
+    stop(): Promise<IpcResponse<SchedulerState>>;
+    recalculate(): Promise<IpcResponse<SchedulerState>>;
+    listExecutions(input?: SchedulerExecutionsListInput): Promise<IpcResponse<ExecutionHistoryItem[]>>;
+    onStateChanged(callback: (state: SchedulerState) => void): () => void;
   };
 }

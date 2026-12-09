@@ -171,3 +171,63 @@ export interface ScheduleItem {
   createdAt: string;
   updatedAt: string | null;
 }
+
+export type SchedulerEngineStatus = 'stopped' | 'running' | 'executing';
+
+export type ScheduleExecutionStatus =
+  | 'RUNNING'
+  | 'SUCCESS'
+  | 'PARTIAL_FAILED'
+  | 'FAILED'
+  | 'SKIPPED';
+
+export type PlaybackLogStatus = 'RUNNING' | 'SUCCESS' | 'FAILED' | 'SKIPPED';
+
+export interface NextScheduledEventItem {
+  scheduleId: number;
+  scheduleName: string;
+  profileId: number;
+  profileName: string;
+  time: string;
+  scheduledAt: string;
+  scheduledTimestampMs: number;
+  actionCount: number;
+}
+
+export interface ExecutionSummaryItem {
+  executionId: number;
+  scheduleId: number;
+  scheduleName: string;
+  scheduledAt: string;
+  startedAt: string;
+  finishedAt: string | null;
+  status: ScheduleExecutionStatus;
+  errorMessage: string | null;
+}
+
+export interface PlaybackLogItem {
+  id: number;
+  executionId: number;
+  actionId: number;
+  actionType: ScheduleActionType;
+  startedAt: string;
+  finishedAt: string | null;
+  status: PlaybackLogStatus;
+  errorMessage: string | null;
+}
+
+export interface ExecutionHistoryItem extends ExecutionSummaryItem {
+  profileName: string;
+  time: string;
+  logs: PlaybackLogItem[];
+}
+
+export interface SchedulerState {
+  status: SchedulerEngineStatus;
+  activeProfileForToday: ActiveProfileResolution | null;
+  nextEvent: NextScheduledEventItem | null;
+  lastExecution: ExecutionSummaryItem | null;
+  recoveredInterruptedCount: number;
+  lastCalculatedAt: string | null;
+  lastError: string | null;
+}

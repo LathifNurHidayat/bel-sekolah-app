@@ -44,7 +44,13 @@ export const IPC_CHANNELS = {
   SCHEDULE_ACTION_UPDATE: 'schedule:action:update',
   SCHEDULE_ACTION_REMOVE: 'schedule:action:remove',
   SCHEDULE_ACTION_REORDER: 'schedule:action:reorder',
-  SCHEDULE_PREVIEW_ACTIONS: 'schedule:preview-actions'
+  SCHEDULE_PREVIEW_ACTIONS: 'schedule:preview-actions',
+  SCHEDULER_GET_STATE: 'scheduler:get-state',
+  SCHEDULER_START: 'scheduler:start',
+  SCHEDULER_STOP: 'scheduler:stop',
+  SCHEDULER_RECALCULATE: 'scheduler:recalculate',
+  SCHEDULER_LIST_EXECUTIONS: 'scheduler:list-executions',
+  SCHEDULER_STATE_CHANGED: 'scheduler:state-changed'
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

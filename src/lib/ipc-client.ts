@@ -5,11 +5,13 @@ import type {
   AppStatus,
   AudioItem,
   AudioPlaybackState,
+  ExecutionHistoryItem,
   IpcResponse,
   PlaylistSummary,
   ScheduleItem,
   SchedulePeriodItem,
   ScheduleProfileItem,
+  SchedulerState,
   SystemPingResult,
   TtsVoiceItem
 } from '@shared/contracts/ipc';
@@ -44,6 +46,7 @@ import type {
   ScheduleListInput,
   ScheduleSetActiveInput,
   ScheduleUpdateInput,
+  SchedulerExecutionsListInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -409,6 +412,52 @@ export const ipcClient = {
         return bridgeUnavailableResponse();
       }
       return api.schedule.previewActions(input);
+    }
+  },
+  scheduler: {
+    async getState(): Promise<IpcResponse<SchedulerState>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.scheduler.getState();
+    },
+    async start(): Promise<IpcResponse<SchedulerState>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.scheduler.start();
+    },
+    async stop(): Promise<IpcResponse<SchedulerState>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.scheduler.stop();
+    },
+    async recalculate(): Promise<IpcResponse<SchedulerState>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.scheduler.recalculate();
+    },
+    async listExecutions(
+      input?: SchedulerExecutionsListInput
+    ): Promise<IpcResponse<ExecutionHistoryItem[]>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.scheduler.listExecutions(input);
+    },
+    onStateChanged(callback: (state: SchedulerState) => void): () => void {
+      const api = getPreloadApi();
+      if (!api) {
+        return () => {};
+      }
+      return api.scheduler.onStateChanged(callback);
     }
   }
 };

@@ -41,7 +41,8 @@ export class ScheduleService {
     private readonly playlistRepository: PlaylistRepository,
     private readonly announcementRepository: AnnouncementRepository,
     private readonly audioEngine: AudioEngineService,
-    private readonly storagePaths: AppStoragePaths
+    private readonly storagePaths: AppStoragePaths,
+    private readonly onConfigurationChanged: () => void = () => {}
   ) {}
 
   resolveAbsolutePath(relativePath: string): string {
@@ -84,6 +85,7 @@ export class ScheduleService {
       time: created.time,
       weekdays: created.weekdays
     });
+    this.onConfigurationChanged();
 
     return this.toScheduleItem(created, getTodayLocalDateString());
   }
@@ -122,6 +124,7 @@ export class ScheduleService {
       weekdays: updated.weekdays,
       isActive: updated.isActive
     });
+    this.onConfigurationChanged();
 
     return this.toScheduleItem(updated, today);
   }
@@ -150,6 +153,7 @@ export class ScheduleService {
       scheduleId: updated.id,
       isActive: updated.isActive
     });
+    this.onConfigurationChanged();
 
     return this.toScheduleItem(updated, today);
   }
@@ -165,6 +169,7 @@ export class ScheduleService {
       scheduleId: id,
       name: existing.name
     });
+    this.onConfigurationChanged();
 
     return result;
   }
@@ -188,6 +193,7 @@ export class ScheduleService {
       actionType: action.actionType,
       actionCount: updated.actions.length
     });
+    this.onConfigurationChanged();
 
     return this.toScheduleItem(updated, getTodayLocalDateString());
   }
@@ -216,6 +222,7 @@ export class ScheduleService {
       actionId,
       actionType: action.actionType
     });
+    this.onConfigurationChanged();
 
     return this.toScheduleItem(updated, getTodayLocalDateString());
   }
@@ -232,6 +239,7 @@ export class ScheduleService {
       actionId,
       remainingActions: updated.actions.length
     });
+    this.onConfigurationChanged();
 
     return this.toScheduleItem(updated, getTodayLocalDateString());
   }
@@ -247,6 +255,7 @@ export class ScheduleService {
       scheduleId,
       orderedActionIds
     });
+    this.onConfigurationChanged();
 
     return this.toScheduleItem(updated, getTodayLocalDateString());
   }

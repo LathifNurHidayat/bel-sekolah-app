@@ -1,4 +1,4 @@
-import { app, BrowserWindow, protocol } from 'electron';
+import { app, BrowserWindow, powerMonitor, protocol } from 'electron';
 import { IPC_CHANNELS } from '@shared/constants/ipc';
 import { registerIpcHandlers } from './ipc/register-handlers';
 import { AnnouncementRepository } from './repositories/announcement-repository';
@@ -6,12 +6,14 @@ import { AudioRepository } from './repositories/audio-repository';
 import { PlaylistRepository } from './repositories/playlist-repository';
 import { ScheduleProfileRepository } from './repositories/schedule-profile-repository';
 import { ScheduleRepository } from './repositories/schedule-repository';
+import { SchedulerExecutionRepository } from './repositories/scheduler-execution-repository';
 import { SETTING_KEYS, SettingRepository } from './repositories/setting-repository';
 import { AudioEngineService } from './services/audio/audio-engine-service';
 import { AudioLibraryService } from './services/audio/audio-library-service';
 import { PlaylistService } from './services/audio/playlist-service';
 import { ScheduleProfileService } from './services/schedule/schedule-profile-service';
 import { ScheduleService } from './services/schedule/schedule-service';
+import { SchedulerService } from './services/scheduler/scheduler-service';
 import { AnnouncementService } from './services/tts/announcement-service';
 import { cleanupTempTtsFiles, PiperTtsService } from './services/tts/piper-tts-service';
 import {
@@ -113,6 +115,7 @@ async function bootstrapApplication(): Promise<void> {
   const announcementRepository = new AnnouncementRepository(db);
   const scheduleProfileRepository = new ScheduleProfileRepository(db);
   const scheduleRepository = new ScheduleRepository(db);
+  const schedulerExecutionRepository = new SchedulerExecutionRepository(db);
 
   const initialVolume = resolveInitialMasterVolume(settingRepository);
   const audioEngineService = new AudioEngineService(new ChromiumAudioBackend(), initialVolume);
@@ -149,15 +152,58 @@ async function bootstrapApplication(): Promise<void> {
     resourceOptions
   });
 
+  const schedulerService = new SchedulerService(
+    scheduleProfileRepository,
+    scheduleRepository,
+    schedulerExecutionRepository,
+    audioRepository,
+    playlistRepository,
+    announcementRepository,
+    audioEngineService,
+    storagePaths
+  );
+
+  const unsubscribeSchedulerState = schedulerService.onStateChange((state) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send(IPC_CHANNELS.SCHEDULER_STATE_CHANGED, state);
+    }
+  });
+  lifecycleService.registerShutdownHook('scheduler-state-listener', () => {
+    unsubscribeSchedulerState();
+  });
+
+  const handlePowerResume = () => {
+    schedulerService.handleSystemResumeOrClockChange();
+  };
+  powerMonitor.on('resume', handlePowerResume);
+  powerMonitor.on('unlock-screen', handlePowerResume);
+  lifecycleService.registerShutdownHook('scheduler-power-monitor', () => {
+    powerMonitor.removeListener('resume', handlePowerResume);
+    powerMonitor.removeListener('unlock-screen', handlePowerResume);
+  });
+
+  // Registered after database and audio-engine so LIFO shutdown stops scheduler first.
+  lifecycleService.registerShutdownHook('scheduler', async () => {
+    await schedulerService.stop();
+  });
+
   const announcementService = new AnnouncementService(
     announcementRepository,
     audioRepository,
     ttsService,
     audioEngineService,
-    storagePaths
+    storagePaths,
+    () => schedulerService.isExecuting()
   );
 
-  const scheduleProfileService = new ScheduleProfileService(scheduleProfileRepository);
+  const triggerRecalculate = () => {
+    schedulerService.recalculate();
+  };
+
+  const scheduleProfileService = new ScheduleProfileService(
+    scheduleProfileRepository,
+    triggerRecalculate
+  );
 
   const scheduleService = new ScheduleService(
     scheduleRepository,
@@ -165,7 +211,8 @@ async function bootstrapApplication(): Promise<void> {
     playlistRepository,
     announcementRepository,
     audioEngineService,
-    storagePaths
+    storagePaths,
+    triggerRecalculate
   );
 
   const trayService = new TrayService({
@@ -193,8 +240,10 @@ async function bootstrapApplication(): Promise<void> {
     announcementService,
     scheduleProfileService,
     scheduleService,
+    schedulerService,
     getMainWindow: () => mainWindow
   });
+  schedulerService.start();
   openOrFocusMainWindow();
 }
 

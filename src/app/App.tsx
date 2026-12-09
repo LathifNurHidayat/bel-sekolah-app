@@ -9,6 +9,7 @@ import type {
   PlaylistSummary,
   ScheduleItem,
   ScheduleProfileItem,
+  SchedulerState,
   TtsVoiceItem
 } from '@shared/contracts/ipc';
 import type {
@@ -22,6 +23,7 @@ import { AudioLibraryPanel } from '@/features/audio/components/AudioLibraryPanel
 import { PlaylistPanel } from '@/features/playlist/components/PlaylistPanel';
 import { SchedulePanel } from '@/features/schedule/components/SchedulePanel';
 import { ScheduleProfilePanel } from '@/features/schedule/components/ScheduleProfilePanel';
+import { SchedulerStatusBar } from '@/features/scheduler/components/SchedulerStatusBar';
 import { ipcClient } from '@/lib/ipc-client';
 import styles from './App.module.css';
 
@@ -53,6 +55,15 @@ export function App() {
   const [ttsVoices, setTtsVoices] = useState<TtsVoiceItem[]>([]);
   const [profiles, setProfiles] = useState<ScheduleProfileItem[]>([]);
   const [schedules, setSchedules] = useState<ScheduleItem[]>([]);
+  const [schedulerState, setSchedulerState] = useState<SchedulerState>({
+    status: 'stopped',
+    activeProfileForToday: null,
+    nextEvent: null,
+    lastExecution: null,
+    recoveredInterruptedCount: 0,
+    lastCalculatedAt: null,
+    lastError: null
+  });
   const [checkedDate, setCheckedDate] = useState<string>(getTodayDateInputValue);
   const [resolvedProfile, setResolvedProfile] = useState<ActiveProfileResolution | null>(null);
 
@@ -128,6 +139,12 @@ export function App() {
       }
     });
 
+    void ipcClient.scheduler.getState().then((response) => {
+      if (active && response.ok) {
+        setSchedulerState(response.data);
+      }
+    });
+
     void Promise.all([
       ipcClient.audio.list(),
       ipcClient.playlist.list(),
@@ -165,15 +182,22 @@ export function App() {
       }
     );
 
-    const unsubscribe = ipcClient.audio.onStateChanged((nextState) => {
+    const unsubscribeAudio = ipcClient.audio.onStateChanged((nextState) => {
       if (active) {
         setAudioState(nextState);
       }
     });
 
+    const unsubscribeScheduler = ipcClient.scheduler.onStateChanged((nextState) => {
+      if (active) {
+        setSchedulerState(nextState);
+      }
+    });
+
     return () => {
       active = false;
-      unsubscribe();
+      unsubscribeAudio();
+      unsubscribeScheduler();
     };
   }, []);
 
@@ -715,6 +739,39 @@ export function App() {
     await refreshAllMediaData();
   }
 
+  async function handleStartScheduler() {
+    setErrorMessage(null);
+    const response = await ipcClient.scheduler.start();
+    if (response.ok) {
+      setSchedulerState(response.data);
+      setFeedback('Scheduler otomatis diaktifkan.');
+    } else {
+      setErrorMessage(response.error.message);
+    }
+  }
+
+  async function handleStopScheduler() {
+    setErrorMessage(null);
+    const response = await ipcClient.scheduler.stop();
+    if (response.ok) {
+      setSchedulerState(response.data);
+      setFeedback('Scheduler otomatis dihentikan.');
+    } else {
+      setErrorMessage(response.error.message);
+    }
+  }
+
+  async function handleRecalculateScheduler() {
+    setErrorMessage(null);
+    const response = await ipcClient.scheduler.recalculate();
+    if (response.ok) {
+      setSchedulerState(response.data);
+      setFeedback('Jadwal berikutnya berhasil dihitung ulang.');
+    } else {
+      setErrorMessage(response.error.message);
+    }
+  }
+
   return (
     <main className={styles.container}>
       <section className={styles.card}>
@@ -744,6 +801,13 @@ export function App() {
           audioState={audioState}
           onVolumeChange={(volume) => void handleVolumeChange(volume)}
           onStop={() => void handleStopAudio()}
+        />
+
+        <SchedulerStatusBar
+          schedulerState={schedulerState}
+          onStart={() => void handleStartScheduler()}
+          onStop={() => void handleStopScheduler()}
+          onRecalculate={() => void handleRecalculateScheduler()}
         />
 
         <div className={styles.tabBar} role="tablist">

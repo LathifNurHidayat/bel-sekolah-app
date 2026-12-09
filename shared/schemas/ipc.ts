@@ -312,3 +312,11 @@ export const scheduleActionReorderInputSchema = z.object({
 });
 
 export type ScheduleActionReorderInput = z.infer<typeof scheduleActionReorderInputSchema>;
+
+export const schedulerExecutionsListInputSchema = z
+  .object({
+    limit: z.number().int().min(1).max(200).optional()
+  })
+  .optional();
+
+export type SchedulerExecutionsListInput = z.infer<typeof schedulerExecutionsListInputSchema>;

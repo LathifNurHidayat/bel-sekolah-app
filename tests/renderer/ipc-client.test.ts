@@ -197,6 +197,58 @@ describe('ipcClient', () => {
           error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
         })),
         previewActions: vi.fn(async () => ({ ok: true as const, data: idleState }))
+      },
+      scheduler: {
+        getState: vi.fn(async () => ({
+          ok: true as const,
+          data: {
+            status: 'stopped' as const,
+            activeProfileForToday: null,
+            nextEvent: null,
+            lastExecution: null,
+            recoveredInterruptedCount: 0,
+            lastCalculatedAt: null,
+            lastError: null
+          }
+        })),
+        start: vi.fn(async () => ({
+          ok: true as const,
+          data: {
+            status: 'running' as const,
+            activeProfileForToday: null,
+            nextEvent: null,
+            lastExecution: null,
+            recoveredInterruptedCount: 0,
+            lastCalculatedAt: null,
+            lastError: null
+          }
+        })),
+        stop: vi.fn(async () => ({
+          ok: true as const,
+          data: {
+            status: 'stopped' as const,
+            activeProfileForToday: null,
+            nextEvent: null,
+            lastExecution: null,
+            recoveredInterruptedCount: 0,
+            lastCalculatedAt: null,
+            lastError: null
+          }
+        })),
+        recalculate: vi.fn(async () => ({
+          ok: true as const,
+          data: {
+            status: 'running' as const,
+            activeProfileForToday: null,
+            nextEvent: null,
+            lastExecution: null,
+            recoveredInterruptedCount: 0,
+            lastCalculatedAt: null,
+            lastError: null
+          }
+        })),
+        listExecutions: vi.fn(async () => ({ ok: true as const, data: [] })),
+        onStateChanged: vi.fn(() => () => {})
       }
     };
 
@@ -218,5 +270,8 @@ describe('ipcClient', () => {
     const schedules = await ipcClient.schedule.list({ profileId: 1 });
     expect(mockApi.schedule.list).toHaveBeenCalledWith({ profileId: 1 });
     expect(schedules).toEqual({ ok: true, data: [] });
+
+    const schedState = await ipcClient.scheduler.getState();
+    expect(schedState.ok).toBe(true);
   });
 });

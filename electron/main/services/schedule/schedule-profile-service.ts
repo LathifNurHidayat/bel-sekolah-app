@@ -13,7 +13,10 @@ import { appLogger } from '../logging/logger';
 import { assertValidIsoDate, getTodayLocalDateString } from './date-utils';
 
 export class ScheduleProfileService {
-  constructor(private readonly repository: ScheduleProfileRepository) {}
+  constructor(
+    private readonly repository: ScheduleProfileRepository,
+    private readonly onConfigurationChanged: () => void = () => {}
+  ) {}
 
   listProfiles(): ScheduleProfileItem[] {
     return this.repository.findAllProfilesWithPeriods().map((row) => this.toProfileItem(row));
@@ -40,6 +43,7 @@ export class ScheduleProfileService {
       profileId: created.id,
       name: created.name
     });
+    this.onConfigurationChanged();
 
     return this.toProfileItem(created);
   }
@@ -69,6 +73,7 @@ export class ScheduleProfileService {
       profileId: updated.id,
       name: updated.name
     });
+    this.onConfigurationChanged();
 
     return this.toProfileItem(updated);
   }
@@ -80,6 +85,7 @@ export class ScheduleProfileService {
       profileId: id,
       isActive
     });
+    this.onConfigurationChanged();
 
     return this.toProfileItem(updated);
   }
@@ -105,6 +111,7 @@ export class ScheduleProfileService {
       profileId: id,
       name: existing.name
     });
+    this.onConfigurationChanged();
 
     return { id };
   }
@@ -131,6 +138,7 @@ export class ScheduleProfileService {
       startDate: created.startDate,
       endDate: created.endDate
     });
+    this.onConfigurationChanged();
 
     return this.toPeriodItem(created);
   }
@@ -157,6 +165,7 @@ export class ScheduleProfileService {
       endDate: updated.endDate,
       isActive: updated.isActive
     });
+    this.onConfigurationChanged();
 
     return this.toPeriodItem(updated);
   }
@@ -190,6 +199,7 @@ export class ScheduleProfileService {
       periodId: id,
       profileId: existing.profileId
     });
+    this.onConfigurationChanged();
 
     return { id };
   }
