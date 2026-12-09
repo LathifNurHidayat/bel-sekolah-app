@@ -11,6 +11,7 @@ import {
 } from './schedule-profile-handlers';
 import { registerScheduleHandlers, type ScheduleIpcDependencies } from './schedule-handlers';
 import { registerSchedulerHandlers, type SchedulerIpcDependencies } from './scheduler-handlers';
+import { registerSettingsHandlers, type SettingsIpcDependencies } from './settings-handlers';
 
 export type RootIpcDependencies = AppIpcDependencies &
   AudioIpcDependencies &
@@ -18,7 +19,8 @@ export type RootIpcDependencies = AppIpcDependencies &
   AnnouncementIpcDependencies &
   ScheduleProfileIpcDependencies &
   ScheduleIpcDependencies &
-  SchedulerIpcDependencies;
+  SchedulerIpcDependencies &
+  SettingsIpcDependencies;
 
 export function registerIpcHandlers(deps: RootIpcDependencies): void {
   registerAppHandlers(deps);
@@ -28,4 +30,5 @@ export function registerIpcHandlers(deps: RootIpcDependencies): void {
   registerScheduleProfileHandlers(deps);
   registerScheduleHandlers(deps);
   registerSchedulerHandlers(deps);
+  registerSettingsHandlers(deps);
 }

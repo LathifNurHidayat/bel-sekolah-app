@@ -320,3 +320,13 @@ export const schedulerExecutionsListInputSchema = z
   .optional();
 
 export type SchedulerExecutionsListInput = z.infer<typeof schedulerExecutionsListInputSchema>;
+
+export const settingsUpdateInputSchema = z.object({
+  masterVolume: z.number().int('Volume harus bilangan bulat').min(0).max(100),
+  timezone: z.string().trim().min(1, 'Zona waktu tidak boleh kosong').max(80),
+  startMinimized: z.boolean(),
+  minimizeToTray: z.boolean(),
+  autostart: z.boolean()
+});
+
+export type SettingsUpdateInput = z.infer<typeof settingsUpdateInputSchema>;

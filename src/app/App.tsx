@@ -3,31 +3,38 @@ import { APP_NAME } from '@shared/constants/app';
 import type {
   ActiveProfileResolution,
   AnnouncementItem,
+  AppSettings,
   AppStatus,
   AudioItem,
   AudioPlaybackState,
+  ExecutionHistoryItem,
   PlaylistSummary,
   ScheduleItem,
   ScheduleProfileItem,
   SchedulerState,
+  StorageInfo,
   TtsVoiceItem
 } from '@shared/contracts/ipc';
 import type {
   ScheduleActionPayloadInput,
   ScheduleCreateInput,
-  ScheduleUpdateInput
+  ScheduleUpdateInput,
+  SettingsUpdateInput
 } from '@shared/schemas/ipc';
+import {
+  AppShell,
+  type AppNotification,
+  type NavigationSection
+} from '@/components/ui/AppShell';
 import { AnnouncementPanel } from '@/features/announcement/components/AnnouncementPanel';
-import { AudioEngineBar } from '@/features/audio/components/AudioEngineBar';
 import { AudioLibraryPanel } from '@/features/audio/components/AudioLibraryPanel';
+import { DashboardPanel } from '@/features/dashboard/components/DashboardPanel';
+import { PlaybackHistoryPanel } from '@/features/history/components/PlaybackHistoryPanel';
 import { PlaylistPanel } from '@/features/playlist/components/PlaylistPanel';
 import { SchedulePanel } from '@/features/schedule/components/SchedulePanel';
 import { ScheduleProfilePanel } from '@/features/schedule/components/ScheduleProfilePanel';
-import { SchedulerStatusBar } from '@/features/scheduler/components/SchedulerStatusBar';
+import { SettingsPanel } from '@/features/settings/components/SettingsPanel';
 import { ipcClient } from '@/lib/ipc-client';
-import styles from './App.module.css';
-
-type ActiveTab = 'library' | 'playlists' | 'announcements' | 'profiles' | 'schedules';
 
 function getTodayDateInputValue(): string {
   const now = new Date();
@@ -39,9 +46,8 @@ function getTodayDateInputValue(): string {
 
 export function App() {
   const runtimeInfo = ipcClient.app.getRuntimeInfo();
-  const [activeTab, setActiveTab] = useState<ActiveTab>('library');
+  const [activeSection, setActiveSection] = useState<NavigationSection>('dashboard');
   const [appStatus, setAppStatus] = useState<AppStatus | null>(null);
-  const [statusError, setStatusError] = useState<string | null>(null);
 
   const [audioState, setAudioState] = useState<AudioPlaybackState>({
     status: 'idle',
@@ -55,6 +61,16 @@ export function App() {
   const [ttsVoices, setTtsVoices] = useState<TtsVoiceItem[]>([]);
   const [profiles, setProfiles] = useState<ScheduleProfileItem[]>([]);
   const [schedules, setSchedules] = useState<ScheduleItem[]>([]);
+  const [executions, setExecutions] = useState<ExecutionHistoryItem[]>([]);
+  const [settings, setSettings] = useState<AppSettings>({
+    masterVolume: 80,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta',
+    systemTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta',
+    startMinimized: false,
+    minimizeToTray: true,
+    autostart: false
+  });
+  const [storageInfo, setStorageInfo] = useState<StorageInfo | null>(null);
   const [schedulerState, setSchedulerState] = useState<SchedulerState>({
     status: 'stopped',
     activeProfileForToday: null,
@@ -67,21 +83,56 @@ export function App() {
   const [checkedDate, setCheckedDate] = useState<string>(getTodayDateInputValue);
   const [resolvedProfile, setResolvedProfile] = useState<ActiveProfileResolution | null>(null);
 
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [isImporting, setIsImporting] = useState(false);
   const [generatingId, setGeneratingId] = useState<number | null>(null);
 
+  function pushNotification(
+    tone: AppNotification['tone'],
+    title: string,
+    message: string
+  ): void {
+    const id = Date.now() + Math.floor(Math.random() * 10000);
+    setNotifications((prev) => [...prev.slice(-2), { id, tone, title, message }]);
+    if (tone === 'success' || tone === 'info') {
+      window.setTimeout(() => {
+        setNotifications((prev) => prev.filter((item) => item.id !== id));
+      }, 4500);
+    }
+  }
+
+  function setFeedback(message: string | null): void {
+    if (message) {
+      pushNotification('success', 'Informasi', message);
+    }
+  }
+
+  function setErrorMessage(message: string | null): void {
+    if (message) {
+      pushNotification('danger', 'Terjadi Kesalahan', message);
+    }
+  }
+
   async function refreshAllMediaData(targetDate = checkedDate): Promise<void> {
-    const [audioRes, playlistRes, announcementRes, profileRes, resolveRes, scheduleRes] =
-      await Promise.all([
-        ipcClient.audio.list(),
-        ipcClient.playlist.list(),
-        ipcClient.announcement.list(),
-        ipcClient.scheduleProfile.list(),
-        ipcClient.scheduleProfile.resolveForDate({ date: targetDate }),
-        ipcClient.schedule.list()
-      ]);
+    const [
+      audioRes,
+      playlistRes,
+      announcementRes,
+      profileRes,
+      resolveRes,
+      scheduleRes,
+      execRes,
+      storageRes
+    ] = await Promise.all([
+      ipcClient.audio.list(),
+      ipcClient.playlist.list(),
+      ipcClient.announcement.list(),
+      ipcClient.scheduleProfile.list(),
+      ipcClient.scheduleProfile.resolveForDate({ date: targetDate }),
+      ipcClient.schedule.list(),
+      ipcClient.scheduler.listExecutions({ limit: 50 }),
+      ipcClient.settings.getStorageInfo()
+    ]);
 
     if (audioRes.ok) {
       setAudioItems(audioRes.data);
@@ -116,6 +167,14 @@ export function App() {
     } else {
       setErrorMessage(scheduleRes.error.message);
     }
+
+    if (execRes.ok) {
+      setExecutions(execRes.data);
+    }
+
+    if (storageRes.ok) {
+      setStorageInfo(storageRes.data);
+    }
   }
 
   useEffect(() => {
@@ -127,9 +186,8 @@ export function App() {
       }
       if (response.ok) {
         setAppStatus(response.data);
-        setStatusError(null);
       } else {
-        setStatusError(response.error.message);
+        pushNotification('danger', 'Status Aplikasi', response.error.message);
       }
     });
 
@@ -152,9 +210,23 @@ export function App() {
       ipcClient.announcement.listVoices(),
       ipcClient.scheduleProfile.list(),
       ipcClient.scheduleProfile.resolveForDate({ date: getTodayDateInputValue() }),
-      ipcClient.schedule.list()
+      ipcClient.schedule.list(),
+      ipcClient.scheduler.listExecutions({ limit: 50 }),
+      ipcClient.settings.get(),
+      ipcClient.settings.getStorageInfo()
     ]).then(
-      ([audioRes, playlistRes, announcementRes, voicesRes, profileRes, resolveRes, scheduleRes]) => {
+      ([
+        audioRes,
+        playlistRes,
+        announcementRes,
+        voicesRes,
+        profileRes,
+        resolveRes,
+        scheduleRes,
+        execRes,
+        settingsRes,
+        storageRes
+      ]) => {
         if (!active) {
           return;
         }
@@ -179,6 +251,15 @@ export function App() {
         if (scheduleRes.ok) {
           setSchedules(scheduleRes.data);
         }
+        if (execRes.ok) {
+          setExecutions(execRes.data);
+        }
+        if (settingsRes.ok) {
+          setSettings(settingsRes.data);
+        }
+        if (storageRes.ok) {
+          setStorageInfo(storageRes.data);
+        }
       }
     );
 
@@ -189,8 +270,16 @@ export function App() {
     });
 
     const unsubscribeScheduler = ipcClient.scheduler.onStateChanged((nextState) => {
-      if (active) {
-        setSchedulerState(nextState);
+      if (!active) {
+        return;
+      }
+      setSchedulerState(nextState);
+      if (nextState.status !== 'executing') {
+        void ipcClient.scheduler.listExecutions({ limit: 50 }).then((execRes) => {
+          if (active && execRes.ok) {
+            setExecutions(execRes.data);
+          }
+        });
       }
     });
 
@@ -772,165 +861,158 @@ export function App() {
     }
   }
 
+  async function handleRefreshExecutions() {
+    const response = await ipcClient.scheduler.listExecutions({ limit: 50 });
+    if (response.ok) {
+      setExecutions(response.data);
+    } else {
+      setErrorMessage(response.error.message);
+    }
+  }
+
+  async function handleSaveSettings(input: SettingsUpdateInput): Promise<boolean> {
+    setErrorMessage(null);
+    const response = await ipcClient.settings.update(input);
+    if (!response.ok) {
+      setErrorMessage(response.error.details?.timezone?.[0] ?? response.error.message);
+      return false;
+    }
+
+    setSettings(response.data);
+    setAudioState((prev) => ({ ...prev, volume: response.data.masterVolume }));
+    setFeedback('Pengaturan aplikasi berhasil disimpan.');
+    await handleRefreshStorageInfo();
+    return true;
+  }
+
+  async function handleRefreshStorageInfo() {
+    const response = await ipcClient.settings.getStorageInfo();
+    if (response.ok) {
+      setStorageInfo(response.data);
+    } else {
+      setErrorMessage(response.error.message);
+    }
+  }
+
   return (
-    <main className={styles.container}>
-      <section className={styles.card}>
-        <h1 className={styles.title}>{runtimeInfo?.name ?? APP_NAME}</h1>
-        <p className={styles.subtitle}>
-          Audio, Playlist, Pengumuman TTS &amp; Pengaturan Jadwal Bel Sekolah.
-        </p>
-
-        <dl className={styles.metaList}>
-          <div className={styles.metaRow}>
-            <dt>Database SQLite</dt>
-            <dd>
-              {appStatus
-                ? appStatus.databaseReady
-                  ? `Ready (Schema v${appStatus.schemaVersion})`
-                  : 'Unavailable'
-                : statusError ?? '-'}
-            </dd>
-          </div>
-          <div className={styles.metaRow}>
-            <dt>User Data Path</dt>
-            <dd className={styles.pathValue}>{appStatus?.userDataPath ?? '-'}</dd>
-          </div>
-        </dl>
-
-        <AudioEngineBar
-          audioState={audioState}
-          onVolumeChange={(volume) => void handleVolumeChange(volume)}
-          onStop={() => void handleStopAudio()}
-        />
-
-        <SchedulerStatusBar
+    <AppShell
+      appName={runtimeInfo?.name ?? APP_NAME}
+      schemaVersion={appStatus?.databaseReady ? appStatus.schemaVersion : null}
+      activeSection={activeSection}
+      onSelectSection={setActiveSection}
+      navCounts={{
+        schedules: schedules.length,
+        profiles: profiles.length,
+        library: audioItems.length,
+        playlists: playlists.length,
+        announcements: announcements.length,
+        history: executions.length
+      }}
+      schedulerState={schedulerState}
+      audioState={audioState}
+      timezoneLabel={settings.timezone}
+      notifications={notifications}
+      onDismissNotification={(id) =>
+        setNotifications((prev) => prev.filter((item) => item.id !== id))
+      }
+    >
+      {activeSection === 'dashboard' ? (
+        <DashboardPanel
           schedulerState={schedulerState}
-          onStart={() => void handleStartScheduler()}
-          onStop={() => void handleStopScheduler()}
-          onRecalculate={() => void handleRecalculateScheduler()}
+          audioState={audioState}
+          audioItems={audioItems}
+          schedules={schedules}
+          recentExecutions={executions}
+          onStartScheduler={() => void handleStartScheduler()}
+          onStopScheduler={() => void handleStopScheduler()}
+          onRecalculateScheduler={() => void handleRecalculateScheduler()}
+          onVolumeChange={(volume) => void handleVolumeChange(volume)}
+          onStopAudio={() => void handleStopAudio()}
+          onPreviewAudio={(audio) => void handlePreviewAudio(audio)}
+          onNavigate={setActiveSection}
         />
-
-        <div className={styles.tabBar} role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'library'}
-            className={activeTab === 'library' ? styles.tabActive : styles.tabButton}
-            onClick={() => setActiveTab('library')}
-          >
-            Perpustakaan Audio ({audioItems.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'playlists'}
-            className={activeTab === 'playlists' ? styles.tabActive : styles.tabButton}
-            onClick={() => setActiveTab('playlists')}
-          >
-            Playlist ({playlists.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'announcements'}
-            className={activeTab === 'announcements' ? styles.tabActive : styles.tabButton}
-            onClick={() => setActiveTab('announcements')}
-          >
-            Pengumuman TTS ({announcements.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'profiles'}
-            className={activeTab === 'profiles' ? styles.tabActive : styles.tabButton}
-            onClick={() => setActiveTab('profiles')}
-          >
-            Profil &amp; Periode ({profiles.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'schedules'}
-            className={activeTab === 'schedules' ? styles.tabActive : styles.tabButton}
-            onClick={() => setActiveTab('schedules')}
-          >
-            Jadwal Bel ({schedules.length})
-          </button>
-        </div>
-
-        {feedback ? <p className={styles.feedbackText}>{feedback}</p> : null}
-        {errorMessage ? <p className={styles.errorText}>{errorMessage}</p> : null}
-
-        {activeTab === 'library' ? (
-          <AudioLibraryPanel
-            items={audioItems}
-            audioStatus={audioState.status}
-            isImporting={isImporting}
-            onImport={handleImportAudio}
-            onPreview={handlePreviewAudio}
-            onRename={handleRenameAudio}
-            onDelete={handleDeleteAudio}
-          />
-        ) : activeTab === 'playlists' ? (
-          <PlaylistPanel
-            playlists={playlists}
-            audioItems={audioItems}
-            audioStatus={audioState.status}
-            onCreatePlaylist={handleCreatePlaylist}
-            onUpdatePlaylist={handleUpdatePlaylist}
-            onDeletePlaylist={handleDeletePlaylist}
-            onAddItem={handleAddPlaylistItem}
-            onRemoveItem={handleRemovePlaylistItem}
-            onReorderItems={handleReorderPlaylistItems}
-            onPreviewPlaylist={handlePreviewPlaylist}
-          />
-        ) : activeTab === 'announcements' ? (
-          <AnnouncementPanel
-            announcements={announcements}
-            voices={ttsVoices}
-            audioStatus={audioState.status}
-            generatingId={generatingId}
-            onCreate={handleCreateAnnouncement}
-            onUpdate={handleUpdateAnnouncement}
-            onGenerate={handleGenerateAnnouncement}
-            onPreview={handlePreviewAnnouncement}
-            onDelete={handleDeleteAnnouncement}
-          />
-        ) : activeTab === 'profiles' ? (
-          <ScheduleProfilePanel
-            profiles={profiles}
-            resolvedProfile={resolvedProfile}
-            checkedDate={checkedDate}
-            onCheckDate={handleCheckProfileDate}
-            onCreateProfile={handleCreateProfile}
-            onUpdateProfile={handleUpdateProfile}
-            onToggleProfileActive={handleToggleProfileActive}
-            onDeleteProfile={handleDeleteProfile}
-            onCreatePeriod={handleCreatePeriod}
-            onUpdatePeriod={handleUpdatePeriod}
-            onTogglePeriodActive={handleTogglePeriodActive}
-            onDeletePeriod={handleDeletePeriod}
-          />
-        ) : (
-          <SchedulePanel
-            schedules={schedules}
-            profiles={profiles}
-            audioItems={audioItems}
-            playlists={playlists}
-            announcements={announcements}
-            audioStatus={audioState.status}
-            onCreateSchedule={handleCreateSchedule}
-            onUpdateSchedule={handleUpdateSchedule}
-            onToggleScheduleActive={handleToggleScheduleActive}
-            onDeleteSchedule={handleDeleteSchedule}
-            onPreviewActions={handlePreviewScheduleActions}
-            onAddAction={handleAddScheduleAction}
-            onUpdateAction={handleUpdateScheduleAction}
-            onRemoveAction={handleRemoveScheduleAction}
-            onReorderActions={handleReorderScheduleActions}
-          />
-        )}
-      </section>
-    </main>
+      ) : activeSection === 'library' ? (
+        <AudioLibraryPanel
+          items={audioItems}
+          audioStatus={audioState.status}
+          isImporting={isImporting}
+          onImport={handleImportAudio}
+          onPreview={handlePreviewAudio}
+          onRename={handleRenameAudio}
+          onDelete={handleDeleteAudio}
+        />
+      ) : activeSection === 'playlists' ? (
+        <PlaylistPanel
+          playlists={playlists}
+          audioItems={audioItems}
+          audioStatus={audioState.status}
+          onCreatePlaylist={handleCreatePlaylist}
+          onUpdatePlaylist={handleUpdatePlaylist}
+          onDeletePlaylist={handleDeletePlaylist}
+          onAddItem={handleAddPlaylistItem}
+          onRemoveItem={handleRemovePlaylistItem}
+          onReorderItems={handleReorderPlaylistItems}
+          onPreviewPlaylist={handlePreviewPlaylist}
+        />
+      ) : activeSection === 'announcements' ? (
+        <AnnouncementPanel
+          announcements={announcements}
+          voices={ttsVoices}
+          audioStatus={audioState.status}
+          generatingId={generatingId}
+          onCreate={handleCreateAnnouncement}
+          onUpdate={handleUpdateAnnouncement}
+          onGenerate={handleGenerateAnnouncement}
+          onPreview={handlePreviewAnnouncement}
+          onDelete={handleDeleteAnnouncement}
+        />
+      ) : activeSection === 'profiles' ? (
+        <ScheduleProfilePanel
+          profiles={profiles}
+          resolvedProfile={resolvedProfile}
+          checkedDate={checkedDate}
+          onCheckDate={handleCheckProfileDate}
+          onCreateProfile={handleCreateProfile}
+          onUpdateProfile={handleUpdateProfile}
+          onToggleProfileActive={handleToggleProfileActive}
+          onDeleteProfile={handleDeleteProfile}
+          onCreatePeriod={handleCreatePeriod}
+          onUpdatePeriod={handleUpdatePeriod}
+          onTogglePeriodActive={handleTogglePeriodActive}
+          onDeletePeriod={handleDeletePeriod}
+        />
+      ) : activeSection === 'schedules' ? (
+        <SchedulePanel
+          schedules={schedules}
+          profiles={profiles}
+          audioItems={audioItems}
+          playlists={playlists}
+          announcements={announcements}
+          audioStatus={audioState.status}
+          onCreateSchedule={handleCreateSchedule}
+          onUpdateSchedule={handleUpdateSchedule}
+          onToggleScheduleActive={handleToggleScheduleActive}
+          onDeleteSchedule={handleDeleteSchedule}
+          onPreviewActions={handlePreviewScheduleActions}
+          onAddAction={handleAddScheduleAction}
+          onUpdateAction={handleUpdateScheduleAction}
+          onRemoveAction={handleRemoveScheduleAction}
+          onReorderActions={handleReorderScheduleActions}
+        />
+      ) : activeSection === 'history' ? (
+        <PlaybackHistoryPanel
+          executions={executions}
+          onRefresh={() => void handleRefreshExecutions()}
+        />
+      ) : (
+        <SettingsPanel
+          key={`${settings.masterVolume}-${settings.timezone}-${settings.startMinimized}-${settings.minimizeToTray}-${settings.autostart}`}
+          settings={settings}
+          storageInfo={storageInfo}
+          onSaveSettings={handleSaveSettings}
+          onRefreshStorageInfo={() => void handleRefreshStorageInfo()}
+        />
+      )}
+    </AppShell>
   );
 }

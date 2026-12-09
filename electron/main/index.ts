@@ -14,6 +14,7 @@ import { PlaylistService } from './services/audio/playlist-service';
 import { ScheduleProfileService } from './services/schedule/schedule-profile-service';
 import { ScheduleService } from './services/schedule/schedule-service';
 import { SchedulerService } from './services/scheduler/scheduler-service';
+import { SettingsService } from './services/settings/settings-service';
 import { AnnouncementService } from './services/tts/announcement-service';
 import { cleanupTempTtsFiles, PiperTtsService } from './services/tts/piper-tts-service';
 import {
@@ -45,6 +46,7 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 let mainWindow: BrowserWindow | null = null;
 const lifecycleService = new ApplicationLifecycleService();
+let settingsServiceRef: SettingsService | null = null;
 let shutdownCompleted = false;
 
 function getResourceOptions() {
@@ -64,7 +66,7 @@ function resolveInitialMasterVolume(settingRepository: SettingRepository): numbe
   return Number.isInteger(parsed) && parsed >= 0 && parsed <= 100 ? parsed : 80;
 }
 
-function openOrFocusMainWindow(): void {
+function openOrFocusMainWindow(options?: { startMinimized?: boolean }): void {
   if (mainWindow && !mainWindow.isDestroyed()) {
     focusWindow(mainWindow);
     return;
@@ -72,7 +74,10 @@ function openOrFocusMainWindow(): void {
 
   const window = createMainWindow({
     iconPath: resolveResourcePath('icon.png', getResourceOptions()),
-    shouldHideOnClose: () => !lifecycleService.isApplicationQuitting(),
+    startMinimized: options?.startMinimized,
+    shouldHideOnClose: () =>
+      !lifecycleService.isApplicationQuitting() &&
+      (settingsServiceRef?.getSettings().minimizeToTray ?? true),
     onHiddenToTray: () => {
       appLogger.info('APPLICATION', 'Window hidden to system tray');
     }
@@ -215,6 +220,15 @@ async function bootstrapApplication(): Promise<void> {
     triggerRecalculate
   );
 
+  const settingsService = new SettingsService(
+    settingRepository,
+    audioRepository,
+    announcementRepository,
+    audioEngineService,
+    storagePaths
+  );
+  settingsServiceRef = settingsService;
+
   const trayService = new TrayService({
     iconPath: resolveResourcePath('tray-icon.png', resourceOptions),
     onOpenWindow: () => {
@@ -241,10 +255,11 @@ async function bootstrapApplication(): Promise<void> {
     scheduleProfileService,
     scheduleService,
     schedulerService,
+    settingsService,
     getMainWindow: () => mainWindow
   });
   schedulerService.start();
-  openOrFocusMainWindow();
+  openOrFocusMainWindow({ startMinimized: settingsService.getSettings().startMinimized });
 }
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
@@ -285,9 +300,10 @@ if (!hasSingleInstanceLock) {
     }
   });
 
-  // Keep running in system tray when all windows are closed unless quitting explicitly.
+  // Keep running in system tray when minimize-to-tray is enabled unless quitting explicitly.
   app.on('window-all-closed', () => {
-    if (lifecycleService.isApplicationQuitting() && process.platform !== 'darwin') {
+    const minimizeToTray = settingsServiceRef?.getSettings().minimizeToTray ?? true;
+    if ((!minimizeToTray || lifecycleService.isApplicationQuitting()) && process.platform !== 'darwin') {
       app.quit();
     }
   });

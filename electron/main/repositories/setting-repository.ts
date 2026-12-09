@@ -1,7 +1,11 @@
 import type Database from 'better-sqlite3';
 
 export const SETTING_KEYS = {
-  MASTER_VOLUME: 'master_volume'
+  MASTER_VOLUME: 'master_volume',
+  TIMEZONE: 'timezone',
+  START_MINIMIZED: 'start_minimized',
+  MINIMIZE_TO_TRAY: 'minimize_to_tray',
+  AUTOSTART: 'autostart'
 } as const;
 
 export class SettingRepository {
@@ -13,6 +17,19 @@ export class SettingRepository {
       .get(key) as { value: string } | undefined;
 
     return row?.value ?? null;
+  }
+
+  getAll(): Record<string, string> {
+    const rows = this.db.prepare('SELECT key, value FROM mst_setting').all() as Array<{
+      key: string;
+      value: string;
+    }>;
+
+    const record: Record<string, string> = {};
+    for (const row of rows) {
+      record[row.key] = row.value;
+    }
+    return record;
   }
 
   set(key: string, value: string, updatedAt = new Date().toISOString()): void {

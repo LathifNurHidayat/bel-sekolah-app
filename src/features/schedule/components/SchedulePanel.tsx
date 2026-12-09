@@ -99,6 +99,7 @@ export function SchedulePanel({
   onReorderActions
 }: SchedulePanelProps) {
   const [filterProfileId, setFilterProfileId] = useState<string>('ALL');
+  const [filterWeekday, setFilterWeekday] = useState<string>('ALL');
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -119,6 +120,12 @@ export function SchedulePanel({
 
   const visibleSchedules = schedules.filter((schedule) => {
     if (filterProfileId !== 'ALL' && schedule.profileId !== Number.parseInt(filterProfileId, 10)) {
+      return false;
+    }
+    if (
+      filterWeekday !== 'ALL' &&
+      !schedule.weekdays.includes(Number.parseInt(filterWeekday, 10))
+    ) {
       return false;
     }
     if (filterStatus === 'ACTIVE' && !schedule.isActive) {
@@ -265,6 +272,19 @@ export function SchedulePanel({
             {profiles.map((profile) => (
               <option key={profile.id} value={profile.id}>
                 {profile.name}
+              </option>
+            ))}
+          </select>
+          <select
+            className={styles.speedSelect}
+            value={filterWeekday}
+            onChange={(event) => setFilterWeekday(event.target.value)}
+            aria-label="Filter Hari"
+          >
+            <option value="ALL">Semua Hari</option>
+            {WEEKDAY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.full}
               </option>
             ))}
           </select>

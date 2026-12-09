@@ -2,6 +2,7 @@ import type { AppRuntimeInfo, SchoolBellAPI } from '@shared/contracts/api';
 import type {
   ActiveProfileResolution,
   AnnouncementItem,
+  AppSettings,
   AppStatus,
   AudioItem,
   AudioPlaybackState,
@@ -12,6 +13,7 @@ import type {
   SchedulePeriodItem,
   ScheduleProfileItem,
   SchedulerState,
+  StorageInfo,
   SystemPingResult,
   TtsVoiceItem
 } from '@shared/contracts/ipc';
@@ -47,6 +49,7 @@ import type {
   ScheduleSetActiveInput,
   ScheduleUpdateInput,
   SchedulerExecutionsListInput,
+  SettingsUpdateInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -458,6 +461,29 @@ export const ipcClient = {
         return () => {};
       }
       return api.scheduler.onStateChanged(callback);
+    }
+  },
+  settings: {
+    async get(): Promise<IpcResponse<AppSettings>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.settings.get();
+    },
+    async update(input: SettingsUpdateInput): Promise<IpcResponse<AppSettings>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.settings.update(input);
+    },
+    async getStorageInfo(): Promise<IpcResponse<StorageInfo>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.settings.getStorageInfo();
     }
   }
 };

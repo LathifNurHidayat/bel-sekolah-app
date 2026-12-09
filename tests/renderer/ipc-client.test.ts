@@ -249,6 +249,47 @@ describe('ipcClient', () => {
         })),
         listExecutions: vi.fn(async () => ({ ok: true as const, data: [] })),
         onStateChanged: vi.fn(() => () => {})
+      },
+      settings: {
+        get: vi.fn(async () => ({
+          ok: true as const,
+          data: {
+            masterVolume: 80,
+            timezone: 'Asia/Jakarta',
+            systemTimezone: 'Asia/Jakarta',
+            startMinimized: false,
+            minimizeToTray: true,
+            autostart: false
+          }
+        })),
+        update: vi.fn(async () => ({
+          ok: true as const,
+          data: {
+            masterVolume: 75,
+            timezone: 'Asia/Jakarta',
+            systemTimezone: 'Asia/Jakarta',
+            startMinimized: false,
+            minimizeToTray: true,
+            autostart: false
+          }
+        })),
+        getStorageInfo: vi.fn(async () => ({
+          ok: true as const,
+          data: {
+            userDataPath: '/tmp/school-bell',
+            databaseFile: '/tmp/school-bell/database/school-bell.sqlite',
+            databaseBytes: 4096,
+            audioBytes: 0,
+            importedAudioCount: 0,
+            generatedTtsCount: 0,
+            backupBytes: 0,
+            backupCount: 0,
+            logsBytes: 0,
+            totalBytes: 4096,
+            audioCount: 0,
+            announcementCount: 0
+          }
+        }))
       }
     };
 
@@ -273,5 +314,8 @@ describe('ipcClient', () => {
 
     const schedState = await ipcClient.scheduler.getState();
     expect(schedState.ok).toBe(true);
+
+    const settingsRes = await ipcClient.settings.get();
+    expect(settingsRes.ok).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 import type {
   ActiveProfileResolution,
   AnnouncementItem,
+  AppSettings,
   AppStatus,
   AudioItem,
   AudioPlaybackState,
@@ -11,6 +12,7 @@ import type {
   ScheduleProfileItem,
   ExecutionHistoryItem,
   SchedulerState,
+  StorageInfo,
   SystemPingResult,
   TtsVoiceItem
 } from '@shared/contracts/ipc';
@@ -46,6 +48,7 @@ import type {
   ScheduleSetActiveInput,
   ScheduleUpdateInput,
   SchedulerExecutionsListInput,
+  SettingsUpdateInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -130,5 +133,10 @@ export interface SchoolBellAPI {
     recalculate(): Promise<IpcResponse<SchedulerState>>;
     listExecutions(input?: SchedulerExecutionsListInput): Promise<IpcResponse<ExecutionHistoryItem[]>>;
     onStateChanged(callback: (state: SchedulerState) => void): () => void;
+  };
+  settings: {
+    get(): Promise<IpcResponse<AppSettings>>;
+    update(input: SettingsUpdateInput): Promise<IpcResponse<AppSettings>>;
+    getStorageInfo(): Promise<IpcResponse<StorageInfo>>;
   };
 }

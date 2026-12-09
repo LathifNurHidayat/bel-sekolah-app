@@ -50,7 +50,10 @@ export const IPC_CHANNELS = {
   SCHEDULER_STOP: 'scheduler:stop',
   SCHEDULER_RECALCULATE: 'scheduler:recalculate',
   SCHEDULER_LIST_EXECUTIONS: 'scheduler:list-executions',
-  SCHEDULER_STATE_CHANGED: 'scheduler:state-changed'
+  SCHEDULER_STATE_CHANGED: 'scheduler:state-changed',
+  SETTINGS_GET: 'settings:get',
+  SETTINGS_UPDATE: 'settings:update',
+  SETTINGS_GET_STORAGE_INFO: 'settings:get-storage-info'
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

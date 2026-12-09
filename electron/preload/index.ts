@@ -5,6 +5,7 @@ import type { SchoolBellAPI } from '@shared/contracts/api';
 import type {
   ActiveProfileResolution,
   AnnouncementItem,
+  AppSettings,
   AppStatus,
   AudioItem,
   AudioPlaybackState,
@@ -15,6 +16,7 @@ import type {
   SchedulePeriodItem,
   ScheduleProfileItem,
   SchedulerState,
+  StorageInfo,
   SystemPingResult,
   TtsVoiceItem
 } from '@shared/contracts/ipc';
@@ -50,6 +52,7 @@ import type {
   ScheduleSetActiveInput,
   ScheduleUpdateInput,
   SchedulerExecutionsListInput,
+  SettingsUpdateInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -199,6 +202,13 @@ const api: SchoolBellAPI = {
         ipcRenderer.removeListener(IPC_CHANNELS.SCHEDULER_STATE_CHANGED, listener);
       };
     }
+  },
+  settings: {
+    get: (): Promise<IpcResponse<AppSettings>> => ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_GET),
+    update: (input: SettingsUpdateInput): Promise<IpcResponse<AppSettings>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_UPDATE, input),
+    getStorageInfo: (): Promise<IpcResponse<StorageInfo>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_GET_STORAGE_INFO)
   }
 };
 

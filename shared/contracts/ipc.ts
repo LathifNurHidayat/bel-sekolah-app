@@ -231,3 +231,27 @@ export interface SchedulerState {
   lastCalculatedAt: string | null;
   lastError: string | null;
 }
+
+export interface AppSettings {
+  masterVolume: number;
+  timezone: string;
+  systemTimezone: string;
+  startMinimized: boolean;
+  minimizeToTray: boolean;
+  autostart: boolean;
+}
+
+export interface StorageInfo {
+  userDataPath: string;
+  databaseFile: string;
+  databaseBytes: number;
+  audioBytes: number;
+  importedAudioCount: number;
+  generatedTtsCount: number;
+  backupBytes: number;
+  backupCount: number;
+  logsBytes: number;
+  totalBytes: number;
+  audioCount: number;
+  announcementCount: number;
+}

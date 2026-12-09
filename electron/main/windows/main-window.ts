@@ -4,6 +4,7 @@ import { APP_NAME } from '@shared/constants/app';
 
 export interface MainWindowOptions {
   iconPath?: string;
+  startMinimized?: boolean;
   shouldHideOnClose?: () => boolean;
   onHiddenToTray?: () => void;
 }
@@ -62,7 +63,9 @@ export function createMainWindow(options: MainWindowOptions = {}): BrowserWindow
   configureContentSecurityPolicy(mainWindow);
 
   mainWindow.once('ready-to-show', () => {
-    mainWindow.show();
+    if (!options.startMinimized) {
+      mainWindow.show();
+    }
   });
 
   mainWindow.on('close', (event) => {
