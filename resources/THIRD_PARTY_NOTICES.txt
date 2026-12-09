@@ -1,0 +1,29 @@
+THIRD-PARTY SOFTWARE AND VOICE MODEL NOTICES (TTS)
+====================================================
+
+School Bell Scheduler (bel-sekolah-app) invokes Piper TTS as an external
+standalone CLI subprocess. The components below are distributed unmodified:
+
+1. Piper TTS (rhasspy/piper v2023.11.14-2)
+   - License: MIT License
+   - Source: https://github.com/rhasspy/piper
+
+2. piper-phonemize
+   - License: MIT License
+   - Source: https://github.com/rhasspy/piper-phonemize
+
+3. ONNX Runtime (bundled with Piper)
+   - License: MIT License
+   - Source: https://github.com/microsoft/onnxruntime
+
+4. eSpeak NG (bundled dynamic library & data used by Piper phonemizer)
+   - License: GNU General Public License v3.0 or later (GPL-3.0-or-later)
+   - Source: https://github.com/espeak-ng/espeak-ng
+   - Note: Distributed unmodified as part of the standalone Piper CLI directory.
+     Full GPL-3.0 license terms: https://www.gnu.org/licenses/gpl-3.0.txt
+
+5. Indonesian Piper Voice Model (id_ID-news_tts-medium)
+   - Repository: https://huggingface.co/rhasspy/piper-voices (MIT repository license)
+   - Note: Underlying INDspeech NEWS TTS dataset may carry CC BY-NC-SA 4.0
+     (Attribution-NonCommercial-ShareAlike) terms. Verify terms before
+     commercial redistribution.

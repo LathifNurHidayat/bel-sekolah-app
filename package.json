@@ -20,7 +20,9 @@
     "test:watch": "node scripts/run-vitest.mjs",
     "package:dir": "npm run build && electron-builder --dir",
     "package:linux": "npm run build && electron-builder --linux",
-    "package:win": "npm run build && electron-builder --win && node scripts/ensure-native-abi.mjs"
+    "package:win": "npm run build && electron-builder --win && node scripts/ensure-native-abi.mjs",
+    "tts:setup": "node scripts/setup-piper-tts.mjs",
+    "tts:verify": "node scripts/verify-piper-tts.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",
