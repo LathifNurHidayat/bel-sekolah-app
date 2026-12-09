@@ -4,12 +4,19 @@ import type {
   AudioItem,
   AudioPlaybackState,
   IpcResponse,
+  PlaylistSummary,
   SystemPingResult
 } from '@shared/contracts/ipc';
 import type {
   AudioIdInput,
   AudioRenameInput,
   AudioSetVolumeInput,
+  PlaylistAddItemInput,
+  PlaylistCreateInput,
+  PlaylistIdInput,
+  PlaylistRemoveItemInput,
+  PlaylistReorderItemsInput,
+  PlaylistUpdateInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -120,6 +127,64 @@ export const ipcClient = {
         return () => {};
       }
       return api.audio.onStateChanged(callback);
+    }
+  },
+  playlist: {
+    async list(): Promise<IpcResponse<PlaylistSummary[]>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.playlist.list();
+    },
+    async create(input: PlaylistCreateInput): Promise<IpcResponse<PlaylistSummary>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.playlist.create(input);
+    },
+    async update(input: PlaylistUpdateInput): Promise<IpcResponse<PlaylistSummary>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.playlist.update(input);
+    },
+    async delete(input: PlaylistIdInput): Promise<IpcResponse<{ id: number }>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.playlist.delete(input);
+    },
+    async addItem(input: PlaylistAddItemInput): Promise<IpcResponse<PlaylistSummary>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.playlist.addItem(input);
+    },
+    async removeItem(input: PlaylistRemoveItemInput): Promise<IpcResponse<PlaylistSummary>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.playlist.removeItem(input);
+    },
+    async reorderItems(input: PlaylistReorderItemsInput): Promise<IpcResponse<PlaylistSummary>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.playlist.reorderItems(input);
+    },
+    async preview(input: PlaylistIdInput): Promise<IpcResponse<AudioPlaybackState>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.playlist.preview(input);
     }
   }
 };

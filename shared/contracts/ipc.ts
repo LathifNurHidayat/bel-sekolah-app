@@ -51,3 +51,26 @@ export interface AudioItem {
   createdAt: string;
   updatedAt: string | null;
 }
+
+export interface PlaylistItemDetail {
+  id: number;
+  playlistId: number;
+  audioId: number;
+  sequence: number;
+  audioName: string;
+  mimeType: string;
+  durationMs: number;
+  fileExists: boolean;
+}
+
+export interface PlaylistSummary {
+  id: number;
+  name: string;
+  description: string | null;
+  inUse: boolean;
+  itemCount: number;
+  totalDurationMs: number;
+  items: PlaylistItemDetail[];
+  createdAt: string;
+  updatedAt: string | null;
+}

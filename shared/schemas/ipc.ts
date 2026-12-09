@@ -34,3 +34,53 @@ export const audioSetVolumeInputSchema = z.object({
 });
 
 export type AudioSetVolumeInput = z.infer<typeof audioSetVolumeInputSchema>;
+
+export const playlistIdInputSchema = z.object({
+  id: z.number().int().positive('ID playlist tidak valid')
+});
+
+export type PlaylistIdInput = z.infer<typeof playlistIdInputSchema>;
+
+export const playlistCreateInputSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Nama playlist tidak boleh kosong')
+    .max(120, 'Nama playlist maksimal 120 karakter'),
+  description: z.string().trim().max(300, 'Deskripsi maksimal 300 karakter').nullable().optional()
+});
+
+export type PlaylistCreateInput = z.infer<typeof playlistCreateInputSchema>;
+
+export const playlistUpdateInputSchema = z.object({
+  id: z.number().int().positive('ID playlist tidak valid'),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Nama playlist tidak boleh kosong')
+    .max(120, 'Nama playlist maksimal 120 karakter'),
+  description: z.string().trim().max(300, 'Deskripsi maksimal 300 karakter').nullable().optional()
+});
+
+export type PlaylistUpdateInput = z.infer<typeof playlistUpdateInputSchema>;
+
+export const playlistAddItemInputSchema = z.object({
+  playlistId: z.number().int().positive('ID playlist tidak valid'),
+  audioId: z.number().int().positive('ID audio tidak valid')
+});
+
+export type PlaylistAddItemInput = z.infer<typeof playlistAddItemInputSchema>;
+
+export const playlistRemoveItemInputSchema = z.object({
+  playlistId: z.number().int().positive('ID playlist tidak valid'),
+  itemId: z.number().int().positive('ID item playlist tidak valid')
+});
+
+export type PlaylistRemoveItemInput = z.infer<typeof playlistRemoveItemInputSchema>;
+
+export const playlistReorderItemsInputSchema = z.object({
+  playlistId: z.number().int().positive('ID playlist tidak valid'),
+  orderedItemIds: z.array(z.number().int().positive()).min(1, 'Daftar item tidak boleh kosong')
+});
+
+export type PlaylistReorderItemsInput = z.infer<typeof playlistReorderItemsInputSchema>;

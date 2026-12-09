@@ -7,12 +7,19 @@ import type {
   AudioItem,
   AudioPlaybackState,
   IpcResponse,
+  PlaylistSummary,
   SystemPingResult
 } from '@shared/contracts/ipc';
 import type {
   AudioIdInput,
   AudioRenameInput,
   AudioSetVolumeInput,
+  PlaylistAddItemInput,
+  PlaylistCreateInput,
+  PlaylistIdInput,
+  PlaylistRemoveItemInput,
+  PlaylistReorderItemsInput,
+  PlaylistUpdateInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -59,6 +66,24 @@ const api: SchoolBellAPI = {
         ipcRenderer.removeListener(IPC_CHANNELS.AUDIO_STATE_CHANGED, listener);
       };
     }
+  },
+  playlist: {
+    list: (): Promise<IpcResponse<PlaylistSummary[]>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PLAYLIST_LIST),
+    create: (input: PlaylistCreateInput): Promise<IpcResponse<PlaylistSummary>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PLAYLIST_CREATE, input),
+    update: (input: PlaylistUpdateInput): Promise<IpcResponse<PlaylistSummary>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PLAYLIST_UPDATE, input),
+    delete: (input: PlaylistIdInput): Promise<IpcResponse<{ id: number }>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PLAYLIST_DELETE, input),
+    addItem: (input: PlaylistAddItemInput): Promise<IpcResponse<PlaylistSummary>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PLAYLIST_ADD_ITEM, input),
+    removeItem: (input: PlaylistRemoveItemInput): Promise<IpcResponse<PlaylistSummary>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PLAYLIST_REMOVE_ITEM, input),
+    reorderItems: (input: PlaylistReorderItemsInput): Promise<IpcResponse<PlaylistSummary>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PLAYLIST_REORDER_ITEMS, input),
+    preview: (input: PlaylistIdInput): Promise<IpcResponse<AudioPlaybackState>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PLAYLIST_PREVIEW, input)
   }
 };
 

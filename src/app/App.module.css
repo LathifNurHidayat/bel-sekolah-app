@@ -1,27 +1,29 @@
 .container {
   min-height: 100%;
   display: grid;
-  place-items: center;
+  place-items: start center;
   padding: var(--space-lg);
 }
 
 .card {
   width: 100%;
-  max-width: 720px;
+  max-width: 780px;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: var(--space-lg);
+  display: grid;
+  gap: 14px;
 }
 
 .title {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 1.25rem;
   font-weight: 600;
 }
 
 .subtitle {
-  margin: 0 0 var(--space-md);
+  margin: 0;
   color: var(--color-text-muted);
   font-size: 0.9375rem;
 }
@@ -57,7 +59,6 @@
 }
 
 .section {
-  margin-top: var(--space-md);
   padding-top: var(--space-md);
   border-top: 1px solid var(--color-border);
   display: grid;
@@ -120,6 +121,35 @@
   white-space: nowrap;
 }
 
+.tabBar {
+  display: flex;
+  gap: 8px;
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-md);
+}
+
+.tabButton,
+.tabActive {
+  padding: 7px 14px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tabButton {
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+.tabActive {
+  border: 1px solid var(--color-accent);
+  background-color: var(--color-accent);
+  color: #ffffff;
+}
+
 .primaryButton,
 .secondaryButton,
 .dangerButton {
@@ -180,7 +210,15 @@
   text-align: center;
 }
 
-.audioList {
+.emptyInline {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.audioList,
+.playlistStack,
+.playlistItems {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -188,15 +226,28 @@
   gap: 8px;
 }
 
+.audioItem,
+.playlistCard {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: var(--color-bg);
+}
+
 .audioItem {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background-color: var(--color-bg);
+}
+
+.playlistHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
 }
 
 .audioInfo {
@@ -224,16 +275,43 @@
   flex-shrink: 0;
 }
 
-.renameForm {
+.renameForm,
+.playlistCreateForm,
+.addItemRow {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
+  flex-wrap: wrap;
 }
 
-.renameInput {
-  padding: 4px 8px;
+.renameInput,
+.textInput,
+.selectInput {
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: var(--color-surface);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.textInput,
+.selectInput {
+  flex: 1;
+  min-width: 160px;
+}
+
+.playlistItemRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
   border: 1px solid var(--color-border);
   border-radius: 4px;
-  font: inherit;
+  background-color: var(--color-surface);
+}
+
+.playlistItemLabel {
   font-size: 0.8125rem;
 }

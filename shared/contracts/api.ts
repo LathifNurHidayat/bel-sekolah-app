@@ -3,12 +3,19 @@ import type {
   AudioItem,
   AudioPlaybackState,
   IpcResponse,
+  PlaylistSummary,
   SystemPingResult
 } from '@shared/contracts/ipc';
 import type {
   AudioIdInput,
   AudioRenameInput,
   AudioSetVolumeInput,
+  PlaylistAddItemInput,
+  PlaylistCreateInput,
+  PlaylistIdInput,
+  PlaylistRemoveItemInput,
+  PlaylistReorderItemsInput,
+  PlaylistUpdateInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -40,5 +47,15 @@ export interface SchoolBellAPI {
     setVolume(input: AudioSetVolumeInput): Promise<IpcResponse<AudioPlaybackState>>;
     getState(): Promise<IpcResponse<AudioPlaybackState>>;
     onStateChanged(callback: (state: AudioPlaybackState) => void): () => void;
+  };
+  playlist: {
+    list(): Promise<IpcResponse<PlaylistSummary[]>>;
+    create(input: PlaylistCreateInput): Promise<IpcResponse<PlaylistSummary>>;
+    update(input: PlaylistUpdateInput): Promise<IpcResponse<PlaylistSummary>>;
+    delete(input: PlaylistIdInput): Promise<IpcResponse<{ id: number }>>;
+    addItem(input: PlaylistAddItemInput): Promise<IpcResponse<PlaylistSummary>>;
+    removeItem(input: PlaylistRemoveItemInput): Promise<IpcResponse<PlaylistSummary>>;
+    reorderItems(input: PlaylistReorderItemsInput): Promise<IpcResponse<PlaylistSummary>>;
+    preview(input: PlaylistIdInput): Promise<IpcResponse<AudioPlaybackState>>;
   };
 }

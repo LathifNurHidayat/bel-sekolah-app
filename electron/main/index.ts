@@ -2,9 +2,11 @@ import { app, BrowserWindow, protocol } from 'electron';
 import { IPC_CHANNELS } from '@shared/constants/ipc';
 import { registerIpcHandlers } from './ipc/register-handlers';
 import { AudioRepository } from './repositories/audio-repository';
+import { PlaylistRepository } from './repositories/playlist-repository';
 import { SETTING_KEYS, SettingRepository } from './repositories/setting-repository';
 import { AudioEngineService } from './services/audio/audio-engine-service';
 import { AudioLibraryService } from './services/audio/audio-library-service';
+import { PlaylistService } from './services/audio/playlist-service';
 import {
   AUDIO_MEDIA_SCHEME,
   ChromiumAudioBackend
@@ -99,6 +101,7 @@ async function bootstrapApplication(): Promise<void> {
   const db = dbService.getConnection();
   const settingRepository = new SettingRepository(db);
   const audioRepository = new AudioRepository(db);
+  const playlistRepository = new PlaylistRepository(db);
 
   const initialVolume = resolveInitialMasterVolume(settingRepository);
   const audioEngineService = new AudioEngineService(new ChromiumAudioBackend(), initialVolume);
@@ -119,6 +122,13 @@ async function bootstrapApplication(): Promise<void> {
   const audioLibraryService = new AudioLibraryService(
     audioRepository,
     settingRepository,
+    audioEngineService,
+    storagePaths
+  );
+
+  const playlistService = new PlaylistService(
+    playlistRepository,
+    audioRepository,
     audioEngineService,
     storagePaths
   );
@@ -144,6 +154,7 @@ async function bootstrapApplication(): Promise<void> {
     storagePaths,
     audioLibraryService,
     audioEngineService,
+    playlistService,
     getMainWindow: () => mainWindow
   });
   openOrFocusMainWindow();
