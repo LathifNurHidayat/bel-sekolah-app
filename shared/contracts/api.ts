@@ -6,6 +6,7 @@ import type {
   AudioPlaybackState,
   IpcResponse,
   PlaylistSummary,
+  ScheduleItem,
   SchedulePeriodItem,
   ScheduleProfileItem,
   SystemPingResult,
@@ -33,6 +34,15 @@ import type {
   ProfileResolveForDateInput,
   ProfileSetActiveInput,
   ProfileUpdateInput,
+  ScheduleActionAddInput,
+  ScheduleActionRemoveInput,
+  ScheduleActionReorderInput,
+  ScheduleActionUpdateInput,
+  ScheduleCreateInput,
+  ScheduleIdInput,
+  ScheduleListInput,
+  ScheduleSetActiveInput,
+  ScheduleUpdateInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -97,5 +107,17 @@ export interface SchoolBellAPI {
     updatePeriod(input: PeriodUpdateInput): Promise<IpcResponse<SchedulePeriodItem>>;
     setPeriodActive(input: PeriodSetActiveInput): Promise<IpcResponse<SchedulePeriodItem>>;
     deletePeriod(input: PeriodIdInput): Promise<IpcResponse<{ id: number }>>;
+  };
+  schedule: {
+    list(input?: ScheduleListInput): Promise<IpcResponse<ScheduleItem[]>>;
+    create(input: ScheduleCreateInput): Promise<IpcResponse<ScheduleItem>>;
+    update(input: ScheduleUpdateInput): Promise<IpcResponse<ScheduleItem>>;
+    setActive(input: ScheduleSetActiveInput): Promise<IpcResponse<ScheduleItem>>;
+    delete(input: ScheduleIdInput): Promise<IpcResponse<{ id: number }>>;
+    addAction(input: ScheduleActionAddInput): Promise<IpcResponse<ScheduleItem>>;
+    updateAction(input: ScheduleActionUpdateInput): Promise<IpcResponse<ScheduleItem>>;
+    removeAction(input: ScheduleActionRemoveInput): Promise<IpcResponse<ScheduleItem>>;
+    reorderActions(input: ScheduleActionReorderInput): Promise<IpcResponse<ScheduleItem>>;
+    previewActions(input: ScheduleIdInput): Promise<IpcResponse<AudioPlaybackState>>;
   };
 }

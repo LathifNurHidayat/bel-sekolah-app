@@ -121,4 +121,42 @@ describe('AudioEngineService', () => {
     expect(engine.getStatus()).toBe('error');
     expect(engine.getState().lastError).toBe('Media decode error');
   });
+
+  it('executes sequential audio and delay steps and cancels active delay cleanly on stop', async () => {
+    const played: string[] = [];
+    const backend = createMockBackend({
+      play: vi.fn(async (req: AudioPlayRequest) => {
+        played.push(req.filePath);
+      })
+    });
+
+    const engine = new AudioEngineService(backend);
+    await engine.initialize();
+
+    await engine.playSteps([
+      { kind: 'audio', filePath: SAMPLE_WAV },
+      { kind: 'delay', durationMs: 15 },
+      { kind: 'audio', filePath: SAMPLE_MP3 }
+    ]);
+
+    expect(played).toEqual([SAMPLE_WAV, SAMPLE_MP3]);
+    expect(engine.getStatus()).toBe('idle');
+
+    // Start a long delay and abort cleanly via stop()
+    played.length = 0;
+    const abortedPromise = engine.playSteps([
+      { kind: 'audio', filePath: SAMPLE_WAV },
+      { kind: 'delay', durationMs: 60_000 },
+      { kind: 'audio', filePath: SAMPLE_MP3 }
+    ]);
+
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(engine.getStatus()).toBe('playing');
+
+    await engine.stop();
+    await abortedPromise;
+
+    expect(played).toEqual([SAMPLE_WAV]);
+    expect(engine.getStatus()).toBe('idle');
+  });
 });

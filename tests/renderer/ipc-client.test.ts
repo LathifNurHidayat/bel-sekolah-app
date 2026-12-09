@@ -164,6 +164,39 @@ describe('ipcClient', () => {
           error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
         })),
         deletePeriod: vi.fn(async () => ({ ok: true as const, data: { id: 1 } }))
+      },
+      schedule: {
+        list: vi.fn(async () => ({ ok: true as const, data: [] })),
+        create: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        update: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        setActive: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        delete: vi.fn(async () => ({ ok: true as const, data: { id: 1 } })),
+        addAction: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        updateAction: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        removeAction: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        reorderActions: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        previewActions: vi.fn(async () => ({ ok: true as const, data: idleState }))
       }
     };
 
@@ -181,5 +214,9 @@ describe('ipcClient', () => {
 
     const list = await ipcClient.audio.list();
     expect(list).toEqual({ ok: true, data: [] });
+
+    const schedules = await ipcClient.schedule.list({ profileId: 1 });
+    expect(mockApi.schedule.list).toHaveBeenCalledWith({ profileId: 1 });
+    expect(schedules).toEqual({ ok: true, data: [] });
   });
 });

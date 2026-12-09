@@ -5,11 +5,13 @@ import { AnnouncementRepository } from './repositories/announcement-repository';
 import { AudioRepository } from './repositories/audio-repository';
 import { PlaylistRepository } from './repositories/playlist-repository';
 import { ScheduleProfileRepository } from './repositories/schedule-profile-repository';
+import { ScheduleRepository } from './repositories/schedule-repository';
 import { SETTING_KEYS, SettingRepository } from './repositories/setting-repository';
 import { AudioEngineService } from './services/audio/audio-engine-service';
 import { AudioLibraryService } from './services/audio/audio-library-service';
 import { PlaylistService } from './services/audio/playlist-service';
 import { ScheduleProfileService } from './services/schedule/schedule-profile-service';
+import { ScheduleService } from './services/schedule/schedule-service';
 import { AnnouncementService } from './services/tts/announcement-service';
 import { cleanupTempTtsFiles, PiperTtsService } from './services/tts/piper-tts-service';
 import {
@@ -110,6 +112,7 @@ async function bootstrapApplication(): Promise<void> {
   const playlistRepository = new PlaylistRepository(db);
   const announcementRepository = new AnnouncementRepository(db);
   const scheduleProfileRepository = new ScheduleProfileRepository(db);
+  const scheduleRepository = new ScheduleRepository(db);
 
   const initialVolume = resolveInitialMasterVolume(settingRepository);
   const audioEngineService = new AudioEngineService(new ChromiumAudioBackend(), initialVolume);
@@ -156,6 +159,15 @@ async function bootstrapApplication(): Promise<void> {
 
   const scheduleProfileService = new ScheduleProfileService(scheduleProfileRepository);
 
+  const scheduleService = new ScheduleService(
+    scheduleRepository,
+    audioRepository,
+    playlistRepository,
+    announcementRepository,
+    audioEngineService,
+    storagePaths
+  );
+
   const trayService = new TrayService({
     iconPath: resolveResourcePath('tray-icon.png', resourceOptions),
     onOpenWindow: () => {
@@ -180,6 +192,7 @@ async function bootstrapApplication(): Promise<void> {
     playlistService,
     announcementService,
     scheduleProfileService,
+    scheduleService,
     getMainWindow: () => mainWindow
   });
   openOrFocusMainWindow();

@@ -392,3 +392,95 @@
   font-weight: 400;
   color: var(--color-text-muted);
 }
+
+.scheduleCreateForm {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: var(--color-bg);
+}
+
+.scheduleCreateFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.weekdayRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.weekdayChips,
+.weekdayPresets,
+.delayControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.weekdayChip,
+.weekdayChipActive {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.weekdayChip {
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.weekdayChipActive {
+  border: 1px solid var(--color-accent);
+  background-color: var(--color-accent);
+  color: #ffffff;
+}
+
+.delayInput {
+  width: 120px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: var(--color-surface);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.actionEditorBlock {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+}
+
+.actionEditorHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.validationBanner {
+  padding: 6px 10px;
+  border-radius: 4px;
+  border: 1px solid #f59e0b;
+  background-color: #fffbeb;
+  color: #92400e;
+  font-size: 0.75rem;
+}
+
+.actionErrorInline {
+  font-size: 0.75rem;
+  color: #dc2626;
+}

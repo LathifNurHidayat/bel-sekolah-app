@@ -7,6 +7,7 @@ import type {
   AudioPlaybackState,
   IpcResponse,
   PlaylistSummary,
+  ScheduleItem,
   SchedulePeriodItem,
   ScheduleProfileItem,
   SystemPingResult,
@@ -34,6 +35,15 @@ import type {
   ProfileResolveForDateInput,
   ProfileSetActiveInput,
   ProfileUpdateInput,
+  ScheduleActionAddInput,
+  ScheduleActionRemoveInput,
+  ScheduleActionReorderInput,
+  ScheduleActionUpdateInput,
+  ScheduleCreateInput,
+  ScheduleIdInput,
+  ScheduleListInput,
+  ScheduleSetActiveInput,
+  ScheduleUpdateInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -327,6 +337,78 @@ export const ipcClient = {
         return bridgeUnavailableResponse();
       }
       return api.scheduleProfile.deletePeriod(input);
+    }
+  },
+  schedule: {
+    async list(input?: ScheduleListInput): Promise<IpcResponse<ScheduleItem[]>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.schedule.list(input);
+    },
+    async create(input: ScheduleCreateInput): Promise<IpcResponse<ScheduleItem>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.schedule.create(input);
+    },
+    async update(input: ScheduleUpdateInput): Promise<IpcResponse<ScheduleItem>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.schedule.update(input);
+    },
+    async setActive(input: ScheduleSetActiveInput): Promise<IpcResponse<ScheduleItem>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.schedule.setActive(input);
+    },
+    async delete(input: ScheduleIdInput): Promise<IpcResponse<{ id: number }>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.schedule.delete(input);
+    },
+    async addAction(input: ScheduleActionAddInput): Promise<IpcResponse<ScheduleItem>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.schedule.addAction(input);
+    },
+    async updateAction(input: ScheduleActionUpdateInput): Promise<IpcResponse<ScheduleItem>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.schedule.updateAction(input);
+    },
+    async removeAction(input: ScheduleActionRemoveInput): Promise<IpcResponse<ScheduleItem>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.schedule.removeAction(input);
+    },
+    async reorderActions(input: ScheduleActionReorderInput): Promise<IpcResponse<ScheduleItem>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.schedule.reorderActions(input);
+    },
+    async previewActions(input: ScheduleIdInput): Promise<IpcResponse<AudioPlaybackState>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.schedule.previewActions(input);
     }
   }
 };

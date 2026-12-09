@@ -7,18 +7,25 @@ import type {
   AudioItem,
   AudioPlaybackState,
   PlaylistSummary,
+  ScheduleItem,
   ScheduleProfileItem,
   TtsVoiceItem
 } from '@shared/contracts/ipc';
+import type {
+  ScheduleActionPayloadInput,
+  ScheduleCreateInput,
+  ScheduleUpdateInput
+} from '@shared/schemas/ipc';
 import { AnnouncementPanel } from '@/features/announcement/components/AnnouncementPanel';
 import { AudioEngineBar } from '@/features/audio/components/AudioEngineBar';
 import { AudioLibraryPanel } from '@/features/audio/components/AudioLibraryPanel';
 import { PlaylistPanel } from '@/features/playlist/components/PlaylistPanel';
+import { SchedulePanel } from '@/features/schedule/components/SchedulePanel';
 import { ScheduleProfilePanel } from '@/features/schedule/components/ScheduleProfilePanel';
 import { ipcClient } from '@/lib/ipc-client';
 import styles from './App.module.css';
 
-type ActiveTab = 'library' | 'playlists' | 'announcements' | 'profiles';
+type ActiveTab = 'library' | 'playlists' | 'announcements' | 'profiles' | 'schedules';
 
 function getTodayDateInputValue(): string {
   const now = new Date();
@@ -45,6 +52,7 @@ export function App() {
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
   const [ttsVoices, setTtsVoices] = useState<TtsVoiceItem[]>([]);
   const [profiles, setProfiles] = useState<ScheduleProfileItem[]>([]);
+  const [schedules, setSchedules] = useState<ScheduleItem[]>([]);
   const [checkedDate, setCheckedDate] = useState<string>(getTodayDateInputValue);
   const [resolvedProfile, setResolvedProfile] = useState<ActiveProfileResolution | null>(null);
 
@@ -54,13 +62,15 @@ export function App() {
   const [generatingId, setGeneratingId] = useState<number | null>(null);
 
   async function refreshAllMediaData(targetDate = checkedDate): Promise<void> {
-    const [audioRes, playlistRes, announcementRes, profileRes, resolveRes] = await Promise.all([
-      ipcClient.audio.list(),
-      ipcClient.playlist.list(),
-      ipcClient.announcement.list(),
-      ipcClient.scheduleProfile.list(),
-      ipcClient.scheduleProfile.resolveForDate({ date: targetDate })
-    ]);
+    const [audioRes, playlistRes, announcementRes, profileRes, resolveRes, scheduleRes] =
+      await Promise.all([
+        ipcClient.audio.list(),
+        ipcClient.playlist.list(),
+        ipcClient.announcement.list(),
+        ipcClient.scheduleProfile.list(),
+        ipcClient.scheduleProfile.resolveForDate({ date: targetDate }),
+        ipcClient.schedule.list()
+      ]);
 
     if (audioRes.ok) {
       setAudioItems(audioRes.data);
@@ -88,6 +98,12 @@ export function App() {
 
     if (resolveRes.ok) {
       setResolvedProfile(resolveRes.data);
+    }
+
+    if (scheduleRes.ok) {
+      setSchedules(scheduleRes.data);
+    } else {
+      setErrorMessage(scheduleRes.error.message);
     }
   }
 
@@ -118,30 +134,36 @@ export function App() {
       ipcClient.announcement.list(),
       ipcClient.announcement.listVoices(),
       ipcClient.scheduleProfile.list(),
-      ipcClient.scheduleProfile.resolveForDate({ date: getTodayDateInputValue() })
-    ]).then(([audioRes, playlistRes, announcementRes, voicesRes, profileRes, resolveRes]) => {
-      if (!active) {
-        return;
+      ipcClient.scheduleProfile.resolveForDate({ date: getTodayDateInputValue() }),
+      ipcClient.schedule.list()
+    ]).then(
+      ([audioRes, playlistRes, announcementRes, voicesRes, profileRes, resolveRes, scheduleRes]) => {
+        if (!active) {
+          return;
+        }
+        if (audioRes.ok) {
+          setAudioItems(audioRes.data);
+        }
+        if (playlistRes.ok) {
+          setPlaylists(playlistRes.data);
+        }
+        if (announcementRes.ok) {
+          setAnnouncements(announcementRes.data);
+        }
+        if (voicesRes.ok) {
+          setTtsVoices(voicesRes.data);
+        }
+        if (profileRes.ok) {
+          setProfiles(profileRes.data);
+        }
+        if (resolveRes.ok) {
+          setResolvedProfile(resolveRes.data);
+        }
+        if (scheduleRes.ok) {
+          setSchedules(scheduleRes.data);
+        }
       }
-      if (audioRes.ok) {
-        setAudioItems(audioRes.data);
-      }
-      if (playlistRes.ok) {
-        setPlaylists(playlistRes.data);
-      }
-      if (announcementRes.ok) {
-        setAnnouncements(announcementRes.data);
-      }
-      if (voicesRes.ok) {
-        setTtsVoices(voicesRes.data);
-      }
-      if (profileRes.ok) {
-        setProfiles(profileRes.data);
-      }
-      if (resolveRes.ok) {
-        setResolvedProfile(resolveRes.data);
-      }
-    });
+    );
 
     const unsubscribe = ipcClient.audio.onStateChanged((nextState) => {
       if (active) {
@@ -562,12 +584,143 @@ export function App() {
     await refreshAllMediaData();
   }
 
+  async function handleCreateSchedule(input: ScheduleCreateInput): Promise<boolean> {
+    setErrorMessage(null);
+    const response = await ipcClient.schedule.create(input);
+    if (!response.ok) {
+      setErrorMessage(
+        response.error.details?.name?.[0] ??
+          response.error.details?.time?.[0] ??
+          response.error.details?.weekdays?.[0] ??
+          response.error.message
+      );
+      return false;
+    }
+
+    setFeedback(`Jadwal "${response.data.name}" (${response.data.time}) dibuat sebagai Draft.`);
+    await refreshAllMediaData();
+    return true;
+  }
+
+  async function handleUpdateSchedule(input: ScheduleUpdateInput): Promise<boolean> {
+    setErrorMessage(null);
+    const response = await ipcClient.schedule.update(input);
+    if (!response.ok) {
+      setErrorMessage(
+        response.error.details?.name?.[0] ??
+          response.error.details?.time?.[0] ??
+          response.error.details?.weekdays?.[0] ??
+          response.error.message
+      );
+      return false;
+    }
+
+    setFeedback(`Jadwal "${response.data.name}" diperbarui.`);
+    await refreshAllMediaData();
+    return true;
+  }
+
+  async function handleToggleScheduleActive(id: number, isActive: boolean) {
+    setErrorMessage(null);
+    const response = await ipcClient.schedule.setActive({ id, isActive });
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return;
+    }
+
+    setFeedback(
+      `Jadwal "${response.data.name}" ${response.data.isActive ? 'diaktifkan' : 'dinonaktifkan'}.`
+    );
+    await refreshAllMediaData();
+  }
+
+  async function handleDeleteSchedule(schedule: ScheduleItem) {
+    setErrorMessage(null);
+    const response = await ipcClient.schedule.delete({ id: schedule.id });
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return;
+    }
+
+    setFeedback(`Jadwal "${schedule.name}" dihapus.`);
+    await refreshAllMediaData();
+  }
+
+  async function handlePreviewScheduleActions(schedule: ScheduleItem) {
+    setErrorMessage(null);
+    setFeedback(`Memutar preview rangkaian aksi "${schedule.name}"...`);
+    const response = await ipcClient.schedule.previewActions({ id: schedule.id });
+    if (response.ok) {
+      setAudioState(response.data);
+      setFeedback(`Preview "${schedule.name}" selesai.`);
+    } else {
+      setErrorMessage(response.error.message);
+    }
+  }
+
+  async function handleAddScheduleAction(
+    scheduleId: number,
+    action: ScheduleActionPayloadInput
+  ): Promise<boolean> {
+    setErrorMessage(null);
+    const response = await ipcClient.schedule.addAction({ scheduleId, action });
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return false;
+    }
+
+    setFeedback(`Aksi ditambahkan ke "${response.data.name}".`);
+    await refreshAllMediaData();
+    return true;
+  }
+
+  async function handleUpdateScheduleAction(
+    scheduleId: number,
+    actionId: number,
+    action: ScheduleActionPayloadInput
+  ): Promise<boolean> {
+    setErrorMessage(null);
+    const response = await ipcClient.schedule.updateAction({ scheduleId, actionId, action });
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return false;
+    }
+
+    setFeedback(`Aksi pada "${response.data.name}" diperbarui.`);
+    await refreshAllMediaData();
+    return true;
+  }
+
+  async function handleRemoveScheduleAction(scheduleId: number, actionId: number) {
+    setErrorMessage(null);
+    const response = await ipcClient.schedule.removeAction({ scheduleId, actionId });
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return;
+    }
+
+    setFeedback('Aksi jadwal dihapus.');
+    await refreshAllMediaData();
+  }
+
+  async function handleReorderScheduleActions(scheduleId: number, orderedActionIds: number[]) {
+    setErrorMessage(null);
+    const response = await ipcClient.schedule.reorderActions({ scheduleId, orderedActionIds });
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return;
+    }
+
+    setFeedback(`Urutan aksi "${response.data.name}" diperbarui.`);
+    await refreshAllMediaData();
+  }
+
   return (
     <main className={styles.container}>
       <section className={styles.card}>
         <h1 className={styles.title}>{runtimeInfo?.name ?? APP_NAME}</h1>
         <p className={styles.subtitle}>
-          Audio, Playlist &amp; Pengumuman TTS Offline (Milestone 2 &amp; 3).
+          Audio, Playlist, Pengumuman TTS &amp; Pengaturan Jadwal Bel Sekolah.
         </p>
 
         <dl className={styles.metaList}>
@@ -630,6 +783,15 @@ export function App() {
           >
             Profil &amp; Periode ({profiles.length})
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'schedules'}
+            className={activeTab === 'schedules' ? styles.tabActive : styles.tabButton}
+            onClick={() => setActiveTab('schedules')}
+          >
+            Jadwal Bel ({schedules.length})
+          </button>
         </div>
 
         {feedback ? <p className={styles.feedbackText}>{feedback}</p> : null}
@@ -670,7 +832,7 @@ export function App() {
             onPreview={handlePreviewAnnouncement}
             onDelete={handleDeleteAnnouncement}
           />
-        ) : (
+        ) : activeTab === 'profiles' ? (
           <ScheduleProfilePanel
             profiles={profiles}
             resolvedProfile={resolvedProfile}
@@ -684,6 +846,24 @@ export function App() {
             onUpdatePeriod={handleUpdatePeriod}
             onTogglePeriodActive={handleTogglePeriodActive}
             onDeletePeriod={handleDeletePeriod}
+          />
+        ) : (
+          <SchedulePanel
+            schedules={schedules}
+            profiles={profiles}
+            audioItems={audioItems}
+            playlists={playlists}
+            announcements={announcements}
+            audioStatus={audioState.status}
+            onCreateSchedule={handleCreateSchedule}
+            onUpdateSchedule={handleUpdateSchedule}
+            onToggleScheduleActive={handleToggleScheduleActive}
+            onDeleteSchedule={handleDeleteSchedule}
+            onPreviewActions={handlePreviewScheduleActions}
+            onAddAction={handleAddScheduleAction}
+            onUpdateAction={handleUpdateScheduleAction}
+            onRemoveAction={handleRemoveScheduleAction}
+            onReorderActions={handleReorderScheduleActions}
           />
         )}
       </section>

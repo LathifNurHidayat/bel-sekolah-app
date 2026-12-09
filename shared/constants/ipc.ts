@@ -34,7 +34,17 @@ export const IPC_CHANNELS = {
   PERIOD_CREATE: 'period:create',
   PERIOD_UPDATE: 'period:update',
   PERIOD_SET_ACTIVE: 'period:set-active',
-  PERIOD_DELETE: 'period:delete'
+  PERIOD_DELETE: 'period:delete',
+  SCHEDULE_LIST: 'schedule:list',
+  SCHEDULE_CREATE: 'schedule:create',
+  SCHEDULE_UPDATE: 'schedule:update',
+  SCHEDULE_SET_ACTIVE: 'schedule:set-active',
+  SCHEDULE_DELETE: 'schedule:delete',
+  SCHEDULE_ACTION_ADD: 'schedule:action:add',
+  SCHEDULE_ACTION_UPDATE: 'schedule:action:update',
+  SCHEDULE_ACTION_REMOVE: 'schedule:action:remove',
+  SCHEDULE_ACTION_REORDER: 'schedule:action:reorder',
+  SCHEDULE_PREVIEW_ACTIONS: 'schedule:preview-actions'
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

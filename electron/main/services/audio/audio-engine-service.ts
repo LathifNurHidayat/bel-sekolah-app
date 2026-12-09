@@ -3,7 +3,12 @@ import { extname } from 'node:path';
 import { OperationalError } from '../../ipc/ipc-handler';
 import { appLogger } from '../logging/logger';
 import type { AudioPlaybackBackend } from './audio-backend';
-import type { AudioEngine, AudioPlaybackState, AudioStatus } from './audio-engine';
+import type {
+  AudioEngine,
+  AudioPlaybackState,
+  AudioPlaybackStep,
+  AudioStatus
+} from './audio-engine';
 
 const SUPPORTED_MIME_TYPES: Record<string, string> = {
   '.mp3': 'audio/mpeg',
@@ -22,6 +27,8 @@ export class AudioEngineService implements AudioEngine {
   private currentFilePath: string | null = null;
   private lastError: string | null = null;
   private stopRequested = false;
+  private activeDelayTimer: ReturnType<typeof setTimeout> | null = null;
+  private activeDelayResolver: (() => void) | null = null;
   private readonly listeners = new Set<AudioStateListener>();
 
   constructor(
@@ -74,22 +81,39 @@ export class AudioEngineService implements AudioEngine {
   async play(filePath: string): Promise<void> {
     this.ensureNotActive();
     this.stopRequested = false;
-    await this.playSingleInternal(filePath);
+    await this.playSingleInternal(filePath, false);
   }
 
   async playSequence(filePaths: string[]): Promise<void> {
-    this.ensureNotActive();
     if (filePaths.length === 0) {
+      this.ensureNotActive();
       throw new OperationalError('Daftar audio untuk pemutaran berurutan tidak boleh kosong.');
+    }
+
+    await this.playSteps(filePaths.map((filePath) => ({ kind: 'audio', filePath })));
+  }
+
+  async playSteps(steps: AudioPlaybackStep[]): Promise<void> {
+    this.ensureNotActive();
+    if (steps.length === 0) {
+      throw new OperationalError('Daftar langkah pemutaran berurutan tidak boleh kosong.');
     }
 
     this.stopRequested = false;
 
-    for (const filePath of filePaths) {
+    for (let index = 0; index < steps.length; index += 1) {
       if (this.stopRequested) {
         break;
       }
-      await this.playSingleInternal(filePath);
+
+      const step = steps[index];
+      const hasMoreSteps = index < steps.length - 1;
+
+      if (step.kind === 'audio') {
+        await this.playSingleInternal(step.filePath, hasMoreSteps);
+      } else {
+        await this.runDelayStep(step.durationMs, hasMoreSteps);
+      }
     }
   }
 
@@ -102,6 +126,7 @@ export class AudioEngineService implements AudioEngine {
 
     this.status = 'stopping';
     this.emitStateChange();
+    this.cancelActiveDelay();
 
     try {
       await this.backend.stop();
@@ -121,6 +146,8 @@ export class AudioEngineService implements AudioEngine {
   }
 
   async shutdown(): Promise<void> {
+    this.stopRequested = true;
+    this.cancelActiveDelay();
     await this.backend.destroy();
     this.status = 'idle';
     this.currentFilePath = null;
@@ -155,7 +182,50 @@ export class AudioEngineService implements AudioEngine {
     return mimeType;
   }
 
-  private async playSingleInternal(filePath: string): Promise<void> {
+  private async runDelayStep(durationMs: number, keepActiveOnFinish: boolean): Promise<void> {
+    if (!Number.isInteger(durationMs) || durationMs <= 0) {
+      throw new OperationalError('Durasi jeda harus berupa bilangan bulat lebih dari 0 ms.');
+    }
+
+    this.status = 'playing';
+    this.currentFilePath = null;
+    this.lastError = null;
+    this.emitStateChange();
+
+    appLogger.info('AUDIO', 'Waiting delay step', { durationMs });
+
+    await new Promise<void>((resolve) => {
+      this.activeDelayResolver = resolve;
+      this.activeDelayTimer = setTimeout(() => {
+        this.activeDelayTimer = null;
+        this.activeDelayResolver = null;
+        resolve();
+      }, durationMs);
+    });
+
+    if (!this.stopRequested && !keepActiveOnFinish) {
+      this.status = 'idle';
+      this.currentFilePath = null;
+      this.emitStateChange();
+    }
+  }
+
+  private cancelActiveDelay(): void {
+    if (this.activeDelayTimer !== null) {
+      clearTimeout(this.activeDelayTimer);
+      this.activeDelayTimer = null;
+    }
+    if (this.activeDelayResolver) {
+      const resolve = this.activeDelayResolver;
+      this.activeDelayResolver = null;
+      resolve();
+    }
+  }
+
+  private async playSingleInternal(
+    filePath: string,
+    keepActiveOnFinish: boolean
+  ): Promise<void> {
     let mimeType: string;
     try {
       mimeType = this.validateAudioFile(filePath);
@@ -187,10 +257,12 @@ export class AudioEngineService implements AudioEngine {
         volume: this.volume
       });
       if (!this.stopRequested) {
-        this.status = 'idle';
-        this.currentFilePath = null;
         appLogger.info('AUDIO', 'Audio playback completed', { filePath });
-        this.emitStateChange();
+        if (!keepActiveOnFinish) {
+          this.status = 'idle';
+          this.currentFilePath = null;
+          this.emitStateChange();
+        }
       }
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);

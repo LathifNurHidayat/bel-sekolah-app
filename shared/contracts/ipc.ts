@@ -131,3 +131,43 @@ export interface ActiveProfileResolution {
   startDate: string;
   endDate: string;
 }
+
+export type ScheduleActionType =
+  | 'PLAY_AUDIO'
+  | 'PLAY_PLAYLIST'
+  | 'PLAY_ANNOUNCEMENT'
+  | 'DELAY';
+
+export interface ScheduleActionItem {
+  id: number;
+  scheduleId: number;
+  sequence: number;
+  actionType: ScheduleActionType;
+  audioId: number | null;
+  playlistId: number | null;
+  announcementId: number | null;
+  durationMs: number | null;
+  targetName: string | null;
+  isValidReference: boolean;
+  validationIssue: string | null;
+  createdAt: string;
+}
+
+export interface ScheduleItem {
+  id: number;
+  profileId: number;
+  profileName: string;
+  profileIsActive: boolean;
+  profileHasValidPeriod: boolean;
+  name: string;
+  time: string;
+  description: string | null;
+  isActive: boolean;
+  weekdays: number[];
+  actions: ScheduleActionItem[];
+  hasExecutionHistory: boolean;
+  isReadyToActivate: boolean;
+  validationIssues: string[];
+  createdAt: string;
+  updatedAt: string | null;
+}

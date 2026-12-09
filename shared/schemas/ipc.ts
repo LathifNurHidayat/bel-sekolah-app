@@ -205,3 +205,110 @@ export const periodSetActiveInputSchema = z.object({
 });
 
 export type PeriodSetActiveInput = z.infer<typeof periodSetActiveInputSchema>;
+
+const scheduleTimeSchema = z
+  .string()
+  .trim()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Format jam harus HH:mm (00:00 s/d 23:59)');
+
+const weekdayListSchema = z
+  .array(z.number().int().min(1, 'Hari tidak valid').max(7, 'Hari tidak valid'))
+  .min(1, 'Pilih minimal satu hari berlaku')
+  .max(7, 'Maksimal 7 hari dalam seminggu');
+
+export const scheduleActionPayloadSchema = z.discriminatedUnion('actionType', [
+  z.object({
+    actionType: z.literal('PLAY_AUDIO'),
+    audioId: z.number().int().positive('Pilih file audio yang valid')
+  }),
+  z.object({
+    actionType: z.literal('PLAY_PLAYLIST'),
+    playlistId: z.number().int().positive('Pilih playlist yang valid')
+  }),
+  z.object({
+    actionType: z.literal('PLAY_ANNOUNCEMENT'),
+    announcementId: z.number().int().positive('Pilih pengumuman yang valid')
+  }),
+  z.object({
+    actionType: z.literal('DELAY'),
+    durationMs: z
+      .number()
+      .int('Durasi jeda harus bilangan bulat (ms)')
+      .min(1, 'Durasi jeda minimal 1 ms')
+      .max(300_000, 'Durasi jeda maksimal 300.000 ms (5 menit)')
+  })
+]);
+
+export type ScheduleActionPayloadInput = z.infer<typeof scheduleActionPayloadSchema>;
+
+export const scheduleListInputSchema = z
+  .object({
+    profileId: z.number().int().positive('ID profil tidak valid').optional()
+  })
+  .optional();
+
+export type ScheduleListInput = z.infer<typeof scheduleListInputSchema>;
+
+export const scheduleIdInputSchema = z.object({
+  id: z.number().int().positive('ID jadwal tidak valid')
+});
+
+export type ScheduleIdInput = z.infer<typeof scheduleIdInputSchema>;
+
+export const scheduleCreateInputSchema = z.object({
+  profileId: z.number().int().positive('Pilih profil jadwal yang valid'),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Nama jadwal tidak boleh kosong')
+    .max(120, 'Nama jadwal maksimal 120 karakter'),
+  time: scheduleTimeSchema,
+  description: z.string().trim().max(300, 'Deskripsi maksimal 300 karakter').nullable().optional(),
+  weekdays: weekdayListSchema
+});
+
+export type ScheduleCreateInput = z.infer<typeof scheduleCreateInputSchema>;
+
+export const scheduleUpdateInputSchema = scheduleCreateInputSchema.extend({
+  id: z.number().int().positive('ID jadwal tidak valid')
+});
+
+export type ScheduleUpdateInput = z.infer<typeof scheduleUpdateInputSchema>;
+
+export const scheduleSetActiveInputSchema = z.object({
+  id: z.number().int().positive('ID jadwal tidak valid'),
+  isActive: z.boolean()
+});
+
+export type ScheduleSetActiveInput = z.infer<typeof scheduleSetActiveInputSchema>;
+
+export const scheduleActionAddInputSchema = z.object({
+  scheduleId: z.number().int().positive('ID jadwal tidak valid'),
+  action: scheduleActionPayloadSchema
+});
+
+export type ScheduleActionAddInput = z.infer<typeof scheduleActionAddInputSchema>;
+
+export const scheduleActionUpdateInputSchema = z.object({
+  scheduleId: z.number().int().positive('ID jadwal tidak valid'),
+  actionId: z.number().int().positive('ID aksi tidak valid'),
+  action: scheduleActionPayloadSchema
+});
+
+export type ScheduleActionUpdateInput = z.infer<typeof scheduleActionUpdateInputSchema>;
+
+export const scheduleActionRemoveInputSchema = z.object({
+  scheduleId: z.number().int().positive('ID jadwal tidak valid'),
+  actionId: z.number().int().positive('ID aksi tidak valid')
+});
+
+export type ScheduleActionRemoveInput = z.infer<typeof scheduleActionRemoveInputSchema>;
+
+export const scheduleActionReorderInputSchema = z.object({
+  scheduleId: z.number().int().positive('ID jadwal tidak valid'),
+  orderedActionIds: z
+    .array(z.number().int().positive('ID aksi tidak valid'))
+    .min(1, 'Daftar urutan aksi tidak boleh kosong')
+});
+
+export type ScheduleActionReorderInput = z.infer<typeof scheduleActionReorderInputSchema>;

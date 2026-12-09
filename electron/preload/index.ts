@@ -10,6 +10,7 @@ import type {
   AudioPlaybackState,
   IpcResponse,
   PlaylistSummary,
+  ScheduleItem,
   SchedulePeriodItem,
   ScheduleProfileItem,
   SystemPingResult,
@@ -37,6 +38,15 @@ import type {
   ProfileResolveForDateInput,
   ProfileSetActiveInput,
   ProfileUpdateInput,
+  ScheduleActionAddInput,
+  ScheduleActionRemoveInput,
+  ScheduleActionReorderInput,
+  ScheduleActionUpdateInput,
+  ScheduleCreateInput,
+  ScheduleIdInput,
+  ScheduleListInput,
+  ScheduleSetActiveInput,
+  ScheduleUpdateInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -141,6 +151,28 @@ const api: SchoolBellAPI = {
       ipcRenderer.invoke(IPC_CHANNELS.PERIOD_SET_ACTIVE, input),
     deletePeriod: (input: PeriodIdInput): Promise<IpcResponse<{ id: number }>> =>
       ipcRenderer.invoke(IPC_CHANNELS.PERIOD_DELETE, input)
+  },
+  schedule: {
+    list: (input?: ScheduleListInput): Promise<IpcResponse<ScheduleItem[]>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SCHEDULE_LIST, input),
+    create: (input: ScheduleCreateInput): Promise<IpcResponse<ScheduleItem>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SCHEDULE_CREATE, input),
+    update: (input: ScheduleUpdateInput): Promise<IpcResponse<ScheduleItem>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SCHEDULE_UPDATE, input),
+    setActive: (input: ScheduleSetActiveInput): Promise<IpcResponse<ScheduleItem>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SCHEDULE_SET_ACTIVE, input),
+    delete: (input: ScheduleIdInput): Promise<IpcResponse<{ id: number }>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SCHEDULE_DELETE, input),
+    addAction: (input: ScheduleActionAddInput): Promise<IpcResponse<ScheduleItem>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SCHEDULE_ACTION_ADD, input),
+    updateAction: (input: ScheduleActionUpdateInput): Promise<IpcResponse<ScheduleItem>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SCHEDULE_ACTION_UPDATE, input),
+    removeAction: (input: ScheduleActionRemoveInput): Promise<IpcResponse<ScheduleItem>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SCHEDULE_ACTION_REMOVE, input),
+    reorderActions: (input: ScheduleActionReorderInput): Promise<IpcResponse<ScheduleItem>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SCHEDULE_ACTION_REORDER, input),
+    previewActions: (input: ScheduleIdInput): Promise<IpcResponse<AudioPlaybackState>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.SCHEDULE_PREVIEW_ACTIONS, input)
   }
 };
 
