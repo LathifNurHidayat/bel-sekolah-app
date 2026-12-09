@@ -7,7 +7,7 @@
 
 .card {
   width: 100%;
-  max-width: 560px;
+  max-width: 620px;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -54,6 +54,93 @@
 
 .pathValue {
   word-break: break-all;
+}
+
+.section {
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+  display: grid;
+  gap: 12px;
+}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.statusBadge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.statusBadge[data-status='playing'] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.statusBadge[data-status='error'] {
+  border-color: #dc2626;
+  color: #dc2626;
+}
+
+.buttonGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.secondaryButton,
+.dangerButton {
+  padding: 6px 12px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.secondaryButton {
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+.dangerButton {
+  border: 1px solid #dc2626;
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.volumeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.volumeRow input[type='range'] {
+  flex: 1;
+}
+
+.errorText {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #dc2626;
+  word-break: break-word;
 }
 
 .pingForm {

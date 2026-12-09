@@ -1,6 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { APP_NAME } from '@shared/constants/app';
-import type { AppStatus } from '@shared/contracts/ipc';
+import type {
+  AppStatus,
+  AudioPrototypeSampleKey,
+  AudioPrototypeState
+} from '@shared/contracts/ipc';
 import { ipcClient } from '@/lib/ipc-client';
 import styles from './App.module.css';
 
@@ -11,6 +15,14 @@ export function App() {
   const [pingInput, setPingInput] = useState('Tes koneksi IPC');
   const [pingFeedback, setPingFeedback] = useState<string | null>(null);
   const [isPinging, setIsPinging] = useState(false);
+
+  const [audioState, setAudioState] = useState<AudioPrototypeState>({
+    status: 'idle',
+    volume: 80,
+    currentFile: null,
+    lastError: null
+  });
+  const [audioMessage, setAudioMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -27,10 +39,23 @@ export function App() {
       }
     });
 
+    void ipcClient.audioPrototype.getState().then((response) => {
+      if (active && response.ok) {
+        setAudioState(response.data);
+      }
+    });
+
     return () => {
       active = false;
     };
   }, []);
+
+  async function refreshAudioState(): Promise<void> {
+    const stateResponse = await ipcClient.audioPrototype.getState();
+    if (stateResponse.ok) {
+      setAudioState(stateResponse.data);
+    }
+  }
 
   async function handlePingSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,12 +77,63 @@ export function App() {
     }
   }
 
+  async function handlePlaySample(sample: AudioPrototypeSampleKey, label: string) {
+    setAudioState((prev) => ({ ...prev, status: 'playing', lastError: null }));
+    setAudioMessage(`Memutar ${label}...`);
+
+    const response = await ipcClient.audioPrototype.playSample({ sample });
+    if (response.ok) {
+      setAudioState(response.data);
+      setAudioMessage(`Selesai memutar ${label}.`);
+    } else {
+      setAudioMessage(response.error.message);
+      await refreshAudioState();
+    }
+  }
+
+  async function handlePlaySequence() {
+    setAudioState((prev) => ({ ...prev, status: 'playing', lastError: null }));
+    setAudioMessage('Memutar rangkaian berurutan (WAV → MP3)...');
+
+    const response = await ipcClient.audioPrototype.playSequence();
+    if (response.ok) {
+      setAudioState(response.data);
+      setAudioMessage('Rangkaian pemutaran berurutan selesai.');
+    } else {
+      setAudioMessage(response.error.message);
+      await refreshAudioState();
+    }
+  }
+
+  async function handleStopAudio() {
+    const response = await ipcClient.audioPrototype.stop();
+    if (response.ok) {
+      setAudioState(response.data);
+      setAudioMessage('Pemutaran audio dihentikan.');
+    } else {
+      setAudioMessage(response.error.message);
+      await refreshAudioState();
+    }
+  }
+
+  async function handleVolumeChange(event: ChangeEvent<HTMLInputElement>) {
+    const volume = Number.parseInt(event.target.value, 10);
+    setAudioState((prev) => ({ ...prev, volume }));
+
+    const response = await ipcClient.audioPrototype.setVolume({ volume });
+    if (response.ok) {
+      setAudioState(response.data);
+    } else {
+      setAudioMessage(response.error.message);
+    }
+  }
+
   return (
     <main className={styles.container}>
       <section className={styles.card}>
         <h1 className={styles.title}>{runtimeInfo?.name ?? APP_NAME}</h1>
         <p className={styles.subtitle}>
-          Fondasi arsitektur Electron dan komunikasi IPC tervalidasi aktif.
+          Fondasi aplikasi desktop dan prototipe Audio Engine (M2.1).
         </p>
 
         <dl className={styles.metaList}>
@@ -96,6 +172,69 @@ export function App() {
             <dd className={styles.pathValue}>{appStatus?.logsDir ?? '-'}</dd>
           </div>
         </dl>
+
+        <section className={styles.section}>
+          <div className={styles.sectionHeader}>
+            <h2 className={styles.sectionTitle}>Prototipe Audio Engine (M2.1)</h2>
+            <span className={styles.statusBadge} data-status={audioState.status}>
+              {audioState.status}
+            </span>
+          </div>
+
+          <div className={styles.buttonGrid}>
+            <button
+              className={styles.secondaryButton}
+              type="button"
+              onClick={() => void handlePlaySample('wav', 'Sample WAV')}
+            >
+              Play WAV
+            </button>
+            <button
+              className={styles.secondaryButton}
+              type="button"
+              onClick={() => void handlePlaySample('mp3', 'Sample MP3')}
+            >
+              Play MP3
+            </button>
+            <button
+              className={styles.secondaryButton}
+              type="button"
+              onClick={() => void handlePlaySequence()}
+            >
+              Play Sequential
+            </button>
+            <button
+              className={styles.secondaryButton}
+              type="button"
+              onClick={() => void handlePlaySample('corrupt', 'File Korup')}
+            >
+              Test Error
+            </button>
+            <button
+              className={styles.dangerButton}
+              type="button"
+              onClick={() => void handleStopAudio()}
+            >
+              Stop
+            </button>
+          </div>
+
+          <label className={styles.volumeRow}>
+            <span className={styles.pingLabel}>Volume: {audioState.volume}%</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={audioState.volume}
+              onChange={(event) => void handleVolumeChange(event)}
+            />
+          </label>
+
+          {audioMessage ? <p className={styles.pingFeedback}>{audioMessage}</p> : null}
+          {audioState.lastError ? (
+            <p className={styles.errorText}>Last Error: {audioState.lastError}</p>
+          ) : null}
+        </section>
 
         <form className={styles.pingForm} onSubmit={handlePingSubmit}>
           <label className={styles.pingLabel} htmlFor="ipc-ping-input">

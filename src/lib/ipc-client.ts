@@ -1,6 +1,15 @@
 import type { AppRuntimeInfo, SchoolBellAPI } from '@shared/contracts/api';
-import type { AppStatus, IpcResponse, SystemPingResult } from '@shared/contracts/ipc';
-import type { SystemPingInput } from '@shared/schemas/ipc';
+import type {
+  AppStatus,
+  AudioPrototypeState,
+  IpcResponse,
+  SystemPingResult
+} from '@shared/contracts/ipc';
+import type {
+  AudioPrototypePlaySampleInput,
+  AudioPrototypeSetVolumeInput,
+  SystemPingInput
+} from '@shared/schemas/ipc';
 
 function getPreloadApi(): SchoolBellAPI | null {
   if (typeof window === 'undefined' || !window.schoolBellAPI) {
@@ -44,6 +53,47 @@ export const ipcClient = {
         return bridgeUnavailableResponse();
       }
       return api.system.ping(input);
+    }
+  },
+  audioPrototype: {
+    async getState(): Promise<IpcResponse<AudioPrototypeState>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.audioPrototype.getState();
+    },
+    async playSample(
+      input: AudioPrototypePlaySampleInput
+    ): Promise<IpcResponse<AudioPrototypeState>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.audioPrototype.playSample(input);
+    },
+    async playSequence(): Promise<IpcResponse<AudioPrototypeState>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.audioPrototype.playSequence();
+    },
+    async stop(): Promise<IpcResponse<AudioPrototypeState>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.audioPrototype.stop();
+    },
+    async setVolume(
+      input: AudioPrototypeSetVolumeInput
+    ): Promise<IpcResponse<AudioPrototypeState>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.audioPrototype.setVolume(input);
     }
   }
 };

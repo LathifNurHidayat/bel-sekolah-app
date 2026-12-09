@@ -70,6 +70,28 @@ describe('ipcClient', () => {
             receivedAt: '2026-12-09T00:00:00.000Z'
           }
         }))
+      },
+      audioPrototype: {
+        getState: vi.fn(async () => ({
+          ok: true as const,
+          data: { status: 'idle' as const, volume: 80, currentFile: null, lastError: null }
+        })),
+        playSample: vi.fn(async () => ({
+          ok: true as const,
+          data: { status: 'idle' as const, volume: 80, currentFile: null, lastError: null }
+        })),
+        playSequence: vi.fn(async () => ({
+          ok: true as const,
+          data: { status: 'idle' as const, volume: 80, currentFile: null, lastError: null }
+        })),
+        stop: vi.fn(async () => ({
+          ok: true as const,
+          data: { status: 'idle' as const, volume: 80, currentFile: null, lastError: null }
+        })),
+        setVolume: vi.fn(async () => ({
+          ok: true as const,
+          data: { status: 'idle' as const, volume: 80, currentFile: null, lastError: null }
+        }))
       }
     };
 

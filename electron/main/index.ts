@@ -1,5 +1,10 @@
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, protocol } from 'electron';
 import { registerIpcHandlers } from './ipc/register-handlers';
+import { AudioPrototypeService } from './services/audio/audio-prototype-service';
+import {
+  AUDIO_MEDIA_SCHEME,
+  ChromiumAudioBackend
+} from './services/audio/chromium-audio-backend';
 import { DatabaseService, resolveMigrationsDir } from './services/database/database-service';
 import { ApplicationLifecycleService } from './services/lifecycle/app-lifecycle-service';
 import { appLogger, initializeLogger } from './services/logging/logger';
@@ -7,6 +12,21 @@ import { ensureAppStoragePaths } from './services/storage/app-paths';
 import { resolveResourcePath } from './services/storage/resource-paths';
 import { TrayService } from './tray/tray-service';
 import { createMainWindow, focusWindow } from './windows/main-window';
+
+// Must run before app.whenReady() so the hidden audio worker can stream & play scheduled audio without user gestures.
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: AUDIO_MEDIA_SCHEME,
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true,
+      corsEnabled: true
+    }
+  }
+]);
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 let mainWindow: BrowserWindow | null = null;
 const lifecycleService = new ApplicationLifecycleService();
@@ -63,6 +83,12 @@ async function bootstrapApplication(): Promise<void> {
     dbService.close();
   });
 
+  const audioPrototypeService = new AudioPrototypeService(new ChromiumAudioBackend());
+  await audioPrototypeService.initialize();
+  lifecycleService.registerShutdownHook('audio-prototype', async () => {
+    await audioPrototypeService.shutdown();
+  });
+
   const trayService = new TrayService({
     iconPath: resolveResourcePath('tray-icon.png', resourceOptions),
     onOpenWindow: () => {
@@ -79,7 +105,12 @@ async function bootstrapApplication(): Promise<void> {
     trayService.destroy();
   });
 
-  registerIpcHandlers({ databaseService: dbService, storagePaths });
+  registerIpcHandlers({
+    databaseService: dbService,
+    storagePaths,
+    audioPrototypeService,
+    resourceOptions
+  });
   openOrFocusMainWindow();
 }
 

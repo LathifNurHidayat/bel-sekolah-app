@@ -26,3 +26,14 @@ export interface SystemPingResult {
   reply: string;
   receivedAt: string;
 }
+
+export type AudioPrototypeStatus = 'idle' | 'playing' | 'stopping' | 'error';
+
+export type AudioPrototypeSampleKey = 'wav' | 'mp3' | 'corrupt';
+
+export interface AudioPrototypeState {
+  status: AudioPrototypeStatus;
+  volume: number;
+  currentFile: string | null;
+  lastError: string | null;
+}

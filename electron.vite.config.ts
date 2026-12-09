@@ -28,7 +28,8 @@ export default defineConfig({
     build: {
       rollupOptions: {
         input: {
-          index: resolve(__dirname, 'electron/preload/index.ts')
+          index: resolve(__dirname, 'electron/preload/index.ts'),
+          'audio-worker': resolve(__dirname, 'electron/preload/audio-worker.ts')
         },
         output: {
           format: 'cjs',
@@ -48,7 +49,8 @@ export default defineConfig({
     build: {
       rollupOptions: {
         input: {
-          index: resolve(__dirname, 'src/index.html')
+          index: resolve(__dirname, 'src/index.html'),
+          'audio-worker': resolve(__dirname, 'src/audio-worker/index.html')
         }
       }
     },

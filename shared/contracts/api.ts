@@ -1,5 +1,14 @@
-import type { AppStatus, IpcResponse, SystemPingResult } from '@shared/contracts/ipc';
-import type { SystemPingInput } from '@shared/schemas/ipc';
+import type {
+  AppStatus,
+  AudioPrototypeState,
+  IpcResponse,
+  SystemPingResult
+} from '@shared/contracts/ipc';
+import type {
+  AudioPrototypePlaySampleInput,
+  AudioPrototypeSetVolumeInput,
+  SystemPingInput
+} from '@shared/schemas/ipc';
 
 export interface AppRuntimeInfo {
   name: string;
@@ -18,5 +27,12 @@ export interface SchoolBellAPI {
   };
   system: {
     ping(input: SystemPingInput): Promise<IpcResponse<SystemPingResult>>;
+  };
+  audioPrototype: {
+    getState(): Promise<IpcResponse<AudioPrototypeState>>;
+    playSample(input: AudioPrototypePlaySampleInput): Promise<IpcResponse<AudioPrototypeState>>;
+    playSequence(): Promise<IpcResponse<AudioPrototypeState>>;
+    stop(): Promise<IpcResponse<AudioPrototypeState>>;
+    setVolume(input: AudioPrototypeSetVolumeInput): Promise<IpcResponse<AudioPrototypeState>>;
   };
 }

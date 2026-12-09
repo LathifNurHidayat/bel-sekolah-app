@@ -2,8 +2,17 @@ import { contextBridge, ipcRenderer } from 'electron';
 import { APP_NAME } from '@shared/constants/app';
 import { IPC_CHANNELS } from '@shared/constants/ipc';
 import type { SchoolBellAPI } from '@shared/contracts/api';
-import type { AppStatus, IpcResponse, SystemPingResult } from '@shared/contracts/ipc';
-import type { SystemPingInput } from '@shared/schemas/ipc';
+import type {
+  AppStatus,
+  AudioPrototypeState,
+  IpcResponse,
+  SystemPingResult
+} from '@shared/contracts/ipc';
+import type {
+  AudioPrototypePlaySampleInput,
+  AudioPrototypeSetVolumeInput,
+  SystemPingInput
+} from '@shared/schemas/ipc';
 
 const api: SchoolBellAPI = {
   app: {
@@ -22,6 +31,20 @@ const api: SchoolBellAPI = {
   system: {
     ping: (input: SystemPingInput): Promise<IpcResponse<SystemPingResult>> =>
       ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_PING, input)
+  },
+  audioPrototype: {
+    getState: (): Promise<IpcResponse<AudioPrototypeState>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.AUDIO_PROTOTYPE_GET_STATE),
+    playSample: (
+      input: AudioPrototypePlaySampleInput
+    ): Promise<IpcResponse<AudioPrototypeState>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.AUDIO_PROTOTYPE_PLAY_SAMPLE, input),
+    playSequence: (): Promise<IpcResponse<AudioPrototypeState>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.AUDIO_PROTOTYPE_PLAY_SEQUENCE),
+    stop: (): Promise<IpcResponse<AudioPrototypeState>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.AUDIO_PROTOTYPE_STOP),
+    setVolume: (input: AudioPrototypeSetVolumeInput): Promise<IpcResponse<AudioPrototypeState>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.AUDIO_PROTOTYPE_SET_VOLUME, input)
   }
 };
 
