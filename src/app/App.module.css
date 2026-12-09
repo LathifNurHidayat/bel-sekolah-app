@@ -361,3 +361,34 @@
   font-size: 0.8125rem;
   white-space: pre-wrap;
 }
+
+.resolutionBox {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: var(--color-bg);
+}
+
+.dateField {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dateInput {
+  padding: 5px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: var(--color-surface);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.inlineStatus {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}

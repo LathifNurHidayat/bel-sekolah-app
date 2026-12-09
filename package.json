@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",
+    "date-fns": "^4.4.0",
     "electron-log": "^5.4.4",
     "music-metadata": "^13.2.0",
     "react": "^19.3.1",

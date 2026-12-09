@@ -3,12 +3,15 @@ import { APP_NAME } from '@shared/constants/app';
 import { IPC_CHANNELS } from '@shared/constants/ipc';
 import type { SchoolBellAPI } from '@shared/contracts/api';
 import type {
+  ActiveProfileResolution,
   AnnouncementItem,
   AppStatus,
   AudioItem,
   AudioPlaybackState,
   IpcResponse,
   PlaylistSummary,
+  SchedulePeriodItem,
+  ScheduleProfileItem,
   SystemPingResult,
   TtsVoiceItem
 } from '@shared/contracts/ipc';
@@ -19,12 +22,21 @@ import type {
   AudioIdInput,
   AudioRenameInput,
   AudioSetVolumeInput,
+  PeriodCreateInput,
+  PeriodIdInput,
+  PeriodSetActiveInput,
+  PeriodUpdateInput,
   PlaylistAddItemInput,
   PlaylistCreateInput,
   PlaylistIdInput,
   PlaylistRemoveItemInput,
   PlaylistReorderItemsInput,
   PlaylistUpdateInput,
+  ProfileCreateInput,
+  ProfileIdInput,
+  ProfileResolveForDateInput,
+  ProfileSetActiveInput,
+  ProfileUpdateInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -105,6 +117,30 @@ const api: SchoolBellAPI = {
       ipcRenderer.invoke(IPC_CHANNELS.ANNOUNCEMENT_GENERATE, input),
     preview: (input: AnnouncementIdInput): Promise<IpcResponse<AudioPlaybackState>> =>
       ipcRenderer.invoke(IPC_CHANNELS.ANNOUNCEMENT_PREVIEW, input)
+  },
+  scheduleProfile: {
+    list: (): Promise<IpcResponse<ScheduleProfileItem[]>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PROFILE_LIST),
+    create: (input: ProfileCreateInput): Promise<IpcResponse<ScheduleProfileItem>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PROFILE_CREATE, input),
+    update: (input: ProfileUpdateInput): Promise<IpcResponse<ScheduleProfileItem>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PROFILE_UPDATE, input),
+    setActive: (input: ProfileSetActiveInput): Promise<IpcResponse<ScheduleProfileItem>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PROFILE_SET_ACTIVE, input),
+    delete: (input: ProfileIdInput): Promise<IpcResponse<{ id: number }>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PROFILE_DELETE, input),
+    resolveForDate: (
+      input?: ProfileResolveForDateInput
+    ): Promise<IpcResponse<ActiveProfileResolution | null>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PROFILE_RESOLVE_FOR_DATE, input),
+    createPeriod: (input: PeriodCreateInput): Promise<IpcResponse<SchedulePeriodItem>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PERIOD_CREATE, input),
+    updatePeriod: (input: PeriodUpdateInput): Promise<IpcResponse<SchedulePeriodItem>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PERIOD_UPDATE, input),
+    setPeriodActive: (input: PeriodSetActiveInput): Promise<IpcResponse<SchedulePeriodItem>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PERIOD_SET_ACTIVE, input),
+    deletePeriod: (input: PeriodIdInput): Promise<IpcResponse<{ id: number }>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PERIOD_DELETE, input)
   }
 };
 

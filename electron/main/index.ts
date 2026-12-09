@@ -4,10 +4,12 @@ import { registerIpcHandlers } from './ipc/register-handlers';
 import { AnnouncementRepository } from './repositories/announcement-repository';
 import { AudioRepository } from './repositories/audio-repository';
 import { PlaylistRepository } from './repositories/playlist-repository';
+import { ScheduleProfileRepository } from './repositories/schedule-profile-repository';
 import { SETTING_KEYS, SettingRepository } from './repositories/setting-repository';
 import { AudioEngineService } from './services/audio/audio-engine-service';
 import { AudioLibraryService } from './services/audio/audio-library-service';
 import { PlaylistService } from './services/audio/playlist-service';
+import { ScheduleProfileService } from './services/schedule/schedule-profile-service';
 import { AnnouncementService } from './services/tts/announcement-service';
 import { cleanupTempTtsFiles, PiperTtsService } from './services/tts/piper-tts-service';
 import {
@@ -107,6 +109,7 @@ async function bootstrapApplication(): Promise<void> {
   const audioRepository = new AudioRepository(db);
   const playlistRepository = new PlaylistRepository(db);
   const announcementRepository = new AnnouncementRepository(db);
+  const scheduleProfileRepository = new ScheduleProfileRepository(db);
 
   const initialVolume = resolveInitialMasterVolume(settingRepository);
   const audioEngineService = new AudioEngineService(new ChromiumAudioBackend(), initialVolume);
@@ -151,6 +154,8 @@ async function bootstrapApplication(): Promise<void> {
     storagePaths
   );
 
+  const scheduleProfileService = new ScheduleProfileService(scheduleProfileRepository);
+
   const trayService = new TrayService({
     iconPath: resolveResourcePath('tray-icon.png', resourceOptions),
     onOpenWindow: () => {
@@ -174,6 +179,7 @@ async function bootstrapApplication(): Promise<void> {
     audioEngineService,
     playlistService,
     announcementService,
+    scheduleProfileService,
     getMainWindow: () => mainWindow
   });
   openOrFocusMainWindow();

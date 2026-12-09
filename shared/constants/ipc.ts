@@ -24,7 +24,17 @@ export const IPC_CHANNELS = {
   ANNOUNCEMENT_UPDATE: 'announcement:update',
   ANNOUNCEMENT_DELETE: 'announcement:delete',
   ANNOUNCEMENT_GENERATE: 'announcement:generate',
-  ANNOUNCEMENT_PREVIEW: 'announcement:preview'
+  ANNOUNCEMENT_PREVIEW: 'announcement:preview',
+  PROFILE_LIST: 'profile:list',
+  PROFILE_CREATE: 'profile:create',
+  PROFILE_UPDATE: 'profile:update',
+  PROFILE_SET_ACTIVE: 'profile:set-active',
+  PROFILE_DELETE: 'profile:delete',
+  PROFILE_RESOLVE_FOR_DATE: 'profile:resolve-for-date',
+  PERIOD_CREATE: 'period:create',
+  PERIOD_UPDATE: 'period:update',
+  PERIOD_SET_ACTIVE: 'period:set-active',
+  PERIOD_DELETE: 'period:delete'
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

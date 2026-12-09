@@ -134,6 +134,36 @@ describe('ipcClient', () => {
           error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
         })),
         preview: vi.fn(async () => ({ ok: true as const, data: idleState }))
+      },
+      scheduleProfile: {
+        list: vi.fn(async () => ({ ok: true as const, data: [] })),
+        create: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        update: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        setActive: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        delete: vi.fn(async () => ({ ok: true as const, data: { id: 1 } })),
+        resolveForDate: vi.fn(async () => ({ ok: true as const, data: null })),
+        createPeriod: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        updatePeriod: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        setPeriodActive: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        deletePeriod: vi.fn(async () => ({ ok: true as const, data: { id: 1 } }))
       }
     };
 

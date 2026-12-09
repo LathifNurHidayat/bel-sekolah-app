@@ -114,3 +114,94 @@ export const announcementUpdateInputSchema = announcementCreateInputSchema.exten
 });
 
 export type AnnouncementUpdateInput = z.infer<typeof announcementUpdateInputSchema>;
+
+const isoDateStringSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal harus YYYY-MM-DD');
+
+export const profileIdInputSchema = z.object({
+  id: z.number().int().positive('ID profil tidak valid')
+});
+
+export type ProfileIdInput = z.infer<typeof profileIdInputSchema>;
+
+export const profileCreateInputSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Nama profil tidak boleh kosong')
+    .max(120, 'Nama profil maksimal 120 karakter'),
+  description: z.string().trim().max(300, 'Deskripsi maksimal 300 karakter').nullable().optional(),
+  isActive: z.boolean().optional()
+});
+
+export type ProfileCreateInput = z.infer<typeof profileCreateInputSchema>;
+
+export const profileUpdateInputSchema = z.object({
+  id: z.number().int().positive('ID profil tidak valid'),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Nama profil tidak boleh kosong')
+    .max(120, 'Nama profil maksimal 120 karakter'),
+  description: z.string().trim().max(300, 'Deskripsi maksimal 300 karakter').nullable().optional()
+});
+
+export type ProfileUpdateInput = z.infer<typeof profileUpdateInputSchema>;
+
+export const profileSetActiveInputSchema = z.object({
+  id: z.number().int().positive('ID profil tidak valid'),
+  isActive: z.boolean()
+});
+
+export type ProfileSetActiveInput = z.infer<typeof profileSetActiveInputSchema>;
+
+export const profileResolveForDateInputSchema = z
+  .object({
+    date: isoDateStringSchema.optional()
+  })
+  .optional();
+
+export type ProfileResolveForDateInput = z.infer<typeof profileResolveForDateInputSchema>;
+
+export const periodIdInputSchema = z.object({
+  id: z.number().int().positive('ID periode tidak valid')
+});
+
+export type PeriodIdInput = z.infer<typeof periodIdInputSchema>;
+
+export const periodCreateInputSchema = z
+  .object({
+    profileId: z.number().int().positive('ID profil tidak valid'),
+    startDate: isoDateStringSchema,
+    endDate: isoDateStringSchema,
+    isActive: z.boolean().optional()
+  })
+  .refine((data) => data.endDate >= data.startDate, {
+    message: 'Tanggal selesai tidak boleh lebih kecil dari tanggal mulai',
+    path: ['endDate']
+  });
+
+export type PeriodCreateInput = z.infer<typeof periodCreateInputSchema>;
+
+export const periodUpdateInputSchema = z
+  .object({
+    id: z.number().int().positive('ID periode tidak valid'),
+    startDate: isoDateStringSchema,
+    endDate: isoDateStringSchema,
+    isActive: z.boolean()
+  })
+  .refine((data) => data.endDate >= data.startDate, {
+    message: 'Tanggal selesai tidak boleh lebih kecil dari tanggal mulai',
+    path: ['endDate']
+  });
+
+export type PeriodUpdateInput = z.infer<typeof periodUpdateInputSchema>;
+
+export const periodSetActiveInputSchema = z.object({
+  id: z.number().int().positive('ID periode tidak valid'),
+  isActive: z.boolean()
+});
+
+export type PeriodSetActiveInput = z.infer<typeof periodSetActiveInputSchema>;

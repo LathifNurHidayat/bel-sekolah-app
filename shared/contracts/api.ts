@@ -1,10 +1,13 @@
 import type {
+  ActiveProfileResolution,
   AnnouncementItem,
   AppStatus,
   AudioItem,
   AudioPlaybackState,
   IpcResponse,
   PlaylistSummary,
+  SchedulePeriodItem,
+  ScheduleProfileItem,
   SystemPingResult,
   TtsVoiceItem
 } from '@shared/contracts/ipc';
@@ -15,12 +18,21 @@ import type {
   AudioIdInput,
   AudioRenameInput,
   AudioSetVolumeInput,
+  PeriodCreateInput,
+  PeriodIdInput,
+  PeriodSetActiveInput,
+  PeriodUpdateInput,
   PlaylistAddItemInput,
   PlaylistCreateInput,
   PlaylistIdInput,
   PlaylistRemoveItemInput,
   PlaylistReorderItemsInput,
   PlaylistUpdateInput,
+  ProfileCreateInput,
+  ProfileIdInput,
+  ProfileResolveForDateInput,
+  ProfileSetActiveInput,
+  ProfileUpdateInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -71,5 +83,19 @@ export interface SchoolBellAPI {
     delete(input: AnnouncementIdInput): Promise<IpcResponse<{ id: number }>>;
     generate(input: AnnouncementIdInput): Promise<IpcResponse<AnnouncementItem>>;
     preview(input: AnnouncementIdInput): Promise<IpcResponse<AudioPlaybackState>>;
+  };
+  scheduleProfile: {
+    list(): Promise<IpcResponse<ScheduleProfileItem[]>>;
+    create(input: ProfileCreateInput): Promise<IpcResponse<ScheduleProfileItem>>;
+    update(input: ProfileUpdateInput): Promise<IpcResponse<ScheduleProfileItem>>;
+    setActive(input: ProfileSetActiveInput): Promise<IpcResponse<ScheduleProfileItem>>;
+    delete(input: ProfileIdInput): Promise<IpcResponse<{ id: number }>>;
+    resolveForDate(
+      input?: ProfileResolveForDateInput
+    ): Promise<IpcResponse<ActiveProfileResolution | null>>;
+    createPeriod(input: PeriodCreateInput): Promise<IpcResponse<SchedulePeriodItem>>;
+    updatePeriod(input: PeriodUpdateInput): Promise<IpcResponse<SchedulePeriodItem>>;
+    setPeriodActive(input: PeriodSetActiveInput): Promise<IpcResponse<SchedulePeriodItem>>;
+    deletePeriod(input: PeriodIdInput): Promise<IpcResponse<{ id: number }>>;
   };
 }

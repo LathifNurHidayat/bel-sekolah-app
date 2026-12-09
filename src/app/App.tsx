@@ -1,21 +1,32 @@
 import { useEffect, useState } from 'react';
 import { APP_NAME } from '@shared/constants/app';
 import type {
+  ActiveProfileResolution,
   AnnouncementItem,
   AppStatus,
   AudioItem,
   AudioPlaybackState,
   PlaylistSummary,
+  ScheduleProfileItem,
   TtsVoiceItem
 } from '@shared/contracts/ipc';
 import { AnnouncementPanel } from '@/features/announcement/components/AnnouncementPanel';
 import { AudioEngineBar } from '@/features/audio/components/AudioEngineBar';
 import { AudioLibraryPanel } from '@/features/audio/components/AudioLibraryPanel';
 import { PlaylistPanel } from '@/features/playlist/components/PlaylistPanel';
+import { ScheduleProfilePanel } from '@/features/schedule/components/ScheduleProfilePanel';
 import { ipcClient } from '@/lib/ipc-client';
 import styles from './App.module.css';
 
-type ActiveTab = 'library' | 'playlists' | 'announcements';
+type ActiveTab = 'library' | 'playlists' | 'announcements' | 'profiles';
+
+function getTodayDateInputValue(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 export function App() {
   const runtimeInfo = ipcClient.app.getRuntimeInfo();
@@ -33,17 +44,22 @@ export function App() {
   const [playlists, setPlaylists] = useState<PlaylistSummary[]>([]);
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
   const [ttsVoices, setTtsVoices] = useState<TtsVoiceItem[]>([]);
+  const [profiles, setProfiles] = useState<ScheduleProfileItem[]>([]);
+  const [checkedDate, setCheckedDate] = useState<string>(getTodayDateInputValue);
+  const [resolvedProfile, setResolvedProfile] = useState<ActiveProfileResolution | null>(null);
 
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const [generatingId, setGeneratingId] = useState<number | null>(null);
 
-  async function refreshAllMediaData(): Promise<void> {
-    const [audioRes, playlistRes, announcementRes] = await Promise.all([
+  async function refreshAllMediaData(targetDate = checkedDate): Promise<void> {
+    const [audioRes, playlistRes, announcementRes, profileRes, resolveRes] = await Promise.all([
       ipcClient.audio.list(),
       ipcClient.playlist.list(),
-      ipcClient.announcement.list()
+      ipcClient.announcement.list(),
+      ipcClient.scheduleProfile.list(),
+      ipcClient.scheduleProfile.resolveForDate({ date: targetDate })
     ]);
 
     if (audioRes.ok) {
@@ -62,6 +78,16 @@ export function App() {
       setAnnouncements(announcementRes.data);
     } else {
       setErrorMessage(announcementRes.error.message);
+    }
+
+    if (profileRes.ok) {
+      setProfiles(profileRes.data);
+    } else {
+      setErrorMessage(profileRes.error.message);
+    }
+
+    if (resolveRes.ok) {
+      setResolvedProfile(resolveRes.data);
     }
   }
 
@@ -90,8 +116,10 @@ export function App() {
       ipcClient.audio.list(),
       ipcClient.playlist.list(),
       ipcClient.announcement.list(),
-      ipcClient.announcement.listVoices()
-    ]).then(([audioRes, playlistRes, announcementRes, voicesRes]) => {
+      ipcClient.announcement.listVoices(),
+      ipcClient.scheduleProfile.list(),
+      ipcClient.scheduleProfile.resolveForDate({ date: getTodayDateInputValue() })
+    ]).then(([audioRes, playlistRes, announcementRes, voicesRes, profileRes, resolveRes]) => {
       if (!active) {
         return;
       }
@@ -106,6 +134,12 @@ export function App() {
       }
       if (voicesRes.ok) {
         setTtsVoices(voicesRes.data);
+      }
+      if (profileRes.ok) {
+        setProfiles(profileRes.data);
+      }
+      if (resolveRes.ok) {
+        setResolvedProfile(resolveRes.data);
       }
     });
 
@@ -385,6 +419,145 @@ export function App() {
     await refreshAllMediaData();
   }
 
+  async function handleCheckProfileDate(date: string) {
+    setCheckedDate(date);
+    setErrorMessage(null);
+    const response = await ipcClient.scheduleProfile.resolveForDate({ date });
+    if (response.ok) {
+      setResolvedProfile(response.data);
+    } else {
+      setErrorMessage(response.error.message);
+    }
+  }
+
+  async function handleCreateProfile(name: string, description: string | null): Promise<boolean> {
+    setErrorMessage(null);
+    const response = await ipcClient.scheduleProfile.create({ name, description });
+    if (!response.ok) {
+      setErrorMessage(response.error.details?.name?.[0] ?? response.error.message);
+      return false;
+    }
+
+    setFeedback(`Profil "${response.data.name}" dibuat.`);
+    await refreshAllMediaData();
+    return true;
+  }
+
+  async function handleUpdateProfile(
+    id: number,
+    name: string,
+    description: string | null
+  ): Promise<boolean> {
+    setErrorMessage(null);
+    const response = await ipcClient.scheduleProfile.update({ id, name, description });
+    if (!response.ok) {
+      setErrorMessage(response.error.details?.name?.[0] ?? response.error.message);
+      return false;
+    }
+
+    setFeedback(`Profil diperbarui menjadi "${response.data.name}".`);
+    await refreshAllMediaData();
+    return true;
+  }
+
+  async function handleToggleProfileActive(id: number, isActive: boolean) {
+    setErrorMessage(null);
+    const response = await ipcClient.scheduleProfile.setActive({ id, isActive });
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return;
+    }
+
+    setFeedback(
+      `Profil "${response.data.name}" ${response.data.isActive ? 'diaktifkan' : 'dinonaktifkan'}.`
+    );
+    await refreshAllMediaData();
+  }
+
+  async function handleDeleteProfile(profile: ScheduleProfileItem) {
+    setErrorMessage(null);
+    const response = await ipcClient.scheduleProfile.delete({ id: profile.id });
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return;
+    }
+
+    setFeedback(`Profil "${profile.name}" dihapus.`);
+    await refreshAllMediaData();
+  }
+
+  async function handleCreatePeriod(
+    profileId: number,
+    startDate: string,
+    endDate: string
+  ): Promise<boolean> {
+    setErrorMessage(null);
+    const response = await ipcClient.scheduleProfile.createPeriod({
+      profileId,
+      startDate,
+      endDate
+    });
+    if (!response.ok) {
+      setErrorMessage(
+        response.error.details?.endDate?.[0] ??
+          response.error.details?.startDate?.[0] ??
+          response.error.message
+      );
+      return false;
+    }
+
+    setFeedback(`Periode ${response.data.startDate} s/d ${response.data.endDate} ditambahkan.`);
+    await refreshAllMediaData();
+    return true;
+  }
+
+  async function handleUpdatePeriod(
+    id: number,
+    startDate: string,
+    endDate: string,
+    isActive: boolean
+  ): Promise<boolean> {
+    setErrorMessage(null);
+    const response = await ipcClient.scheduleProfile.updatePeriod({
+      id,
+      startDate,
+      endDate,
+      isActive
+    });
+    if (!response.ok) {
+      setErrorMessage(response.error.details?.endDate?.[0] ?? response.error.message);
+      return false;
+    }
+
+    setFeedback(`Periode diperbarui (${response.data.startDate} s/d ${response.data.endDate}).`);
+    await refreshAllMediaData();
+    return true;
+  }
+
+  async function handleTogglePeriodActive(id: number, isActive: boolean) {
+    setErrorMessage(null);
+    const response = await ipcClient.scheduleProfile.setPeriodActive({ id, isActive });
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return;
+    }
+
+    setFeedback(`Status periode diperbarui.`);
+    await refreshAllMediaData();
+  }
+
+  async function handleDeletePeriod(periodId: number) {
+    setErrorMessage(null);
+    const response = await ipcClient.scheduleProfile.deletePeriod({ id: periodId });
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return;
+    }
+
+    setFeedback('Periode dihapus.');
+    await refreshAllMediaData();
+  }
+
   return (
     <main className={styles.container}>
       <section className={styles.card}>
@@ -444,6 +617,15 @@ export function App() {
           >
             Pengumuman TTS ({announcements.length})
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'profiles'}
+            className={activeTab === 'profiles' ? styles.tabActive : styles.tabButton}
+            onClick={() => setActiveTab('profiles')}
+          >
+            Profil &amp; Periode ({profiles.length})
+          </button>
         </div>
 
         {feedback ? <p className={styles.feedbackText}>{feedback}</p> : null}
@@ -472,7 +654,7 @@ export function App() {
             onReorderItems={handleReorderPlaylistItems}
             onPreviewPlaylist={handlePreviewPlaylist}
           />
-        ) : (
+        ) : activeTab === 'announcements' ? (
           <AnnouncementPanel
             announcements={announcements}
             voices={ttsVoices}
@@ -483,6 +665,21 @@ export function App() {
             onGenerate={handleGenerateAnnouncement}
             onPreview={handlePreviewAnnouncement}
             onDelete={handleDeleteAnnouncement}
+          />
+        ) : (
+          <ScheduleProfilePanel
+            profiles={profiles}
+            resolvedProfile={resolvedProfile}
+            checkedDate={checkedDate}
+            onCheckDate={handleCheckProfileDate}
+            onCreateProfile={handleCreateProfile}
+            onUpdateProfile={handleUpdateProfile}
+            onToggleProfileActive={handleToggleProfileActive}
+            onDeleteProfile={handleDeleteProfile}
+            onCreatePeriod={handleCreatePeriod}
+            onUpdatePeriod={handleUpdatePeriod}
+            onTogglePeriodActive={handleTogglePeriodActive}
+            onDeletePeriod={handleDeletePeriod}
           />
         )}
       </section>

@@ -1,11 +1,14 @@
 import type { AppRuntimeInfo, SchoolBellAPI } from '@shared/contracts/api';
 import type {
+  ActiveProfileResolution,
   AnnouncementItem,
   AppStatus,
   AudioItem,
   AudioPlaybackState,
   IpcResponse,
   PlaylistSummary,
+  SchedulePeriodItem,
+  ScheduleProfileItem,
   SystemPingResult,
   TtsVoiceItem
 } from '@shared/contracts/ipc';
@@ -16,12 +19,21 @@ import type {
   AudioIdInput,
   AudioRenameInput,
   AudioSetVolumeInput,
+  PeriodCreateInput,
+  PeriodIdInput,
+  PeriodSetActiveInput,
+  PeriodUpdateInput,
   PlaylistAddItemInput,
   PlaylistCreateInput,
   PlaylistIdInput,
   PlaylistRemoveItemInput,
   PlaylistReorderItemsInput,
   PlaylistUpdateInput,
+  ProfileCreateInput,
+  ProfileIdInput,
+  ProfileResolveForDateInput,
+  ProfileSetActiveInput,
+  ProfileUpdateInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -241,6 +253,80 @@ export const ipcClient = {
         return bridgeUnavailableResponse();
       }
       return api.announcement.preview(input);
+    }
+  },
+  scheduleProfile: {
+    async list(): Promise<IpcResponse<ScheduleProfileItem[]>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.scheduleProfile.list();
+    },
+    async create(input: ProfileCreateInput): Promise<IpcResponse<ScheduleProfileItem>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.scheduleProfile.create(input);
+    },
+    async update(input: ProfileUpdateInput): Promise<IpcResponse<ScheduleProfileItem>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.scheduleProfile.update(input);
+    },
+    async setActive(input: ProfileSetActiveInput): Promise<IpcResponse<ScheduleProfileItem>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.scheduleProfile.setActive(input);
+    },
+    async delete(input: ProfileIdInput): Promise<IpcResponse<{ id: number }>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.scheduleProfile.delete(input);
+    },
+    async resolveForDate(
+      input?: ProfileResolveForDateInput
+    ): Promise<IpcResponse<ActiveProfileResolution | null>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.scheduleProfile.resolveForDate(input);
+    },
+    async createPeriod(input: PeriodCreateInput): Promise<IpcResponse<SchedulePeriodItem>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.scheduleProfile.createPeriod(input);
+    },
+    async updatePeriod(input: PeriodUpdateInput): Promise<IpcResponse<SchedulePeriodItem>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.scheduleProfile.updatePeriod(input);
+    },
+    async setPeriodActive(input: PeriodSetActiveInput): Promise<IpcResponse<SchedulePeriodItem>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.scheduleProfile.setPeriodActive(input);
+    },
+    async deletePeriod(input: PeriodIdInput): Promise<IpcResponse<{ id: number }>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.scheduleProfile.deletePeriod(input);
     }
   }
 };

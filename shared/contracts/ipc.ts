@@ -98,3 +98,36 @@ export interface AnnouncementItem {
   createdAt: string;
   updatedAt: string | null;
 }
+
+export interface SchedulePeriodItem {
+  id: number;
+  profileId: number;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+export interface ScheduleProfileItem {
+  id: number;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  periodCount: number;
+  scheduleCount: number;
+  inUse: boolean;
+  periods: SchedulePeriodItem[];
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+export interface ActiveProfileResolution {
+  date: string;
+  profileId: number;
+  profileName: string;
+  profileDescription: string | null;
+  periodId: number;
+  startDate: string;
+  endDate: string;
+}
