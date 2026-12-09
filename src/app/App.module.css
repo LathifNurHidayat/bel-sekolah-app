@@ -7,7 +7,7 @@
 
 .card {
   width: 100%;
-  max-width: 620px;
+  max-width: 720px;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -97,12 +97,30 @@
   color: #dc2626;
 }
 
-.buttonGrid {
+.engineControls {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
 }
 
+.volumeRow {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.volumeRow input[type='range'] {
+  flex: 1;
+}
+
+.controlLabel {
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.primaryButton,
 .secondaryButton,
 .dangerButton {
   padding: 6px 12px;
@@ -111,6 +129,12 @@
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
+}
+
+.primaryButton {
+  border: 1px solid var(--color-accent);
+  background-color: var(--color-accent);
+  color: #ffffff;
 }
 
 .secondaryButton {
@@ -125,15 +149,18 @@
   color: #ffffff;
 }
 
-.volumeRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.primaryButton:disabled,
+.secondaryButton:disabled,
+.dangerButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
-.volumeRow input[type='range'] {
-  flex: 1;
+.feedbackText {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  word-break: break-word;
 }
 
 .errorText {
@@ -143,53 +170,70 @@
   word-break: break-word;
 }
 
-.pingForm {
-  margin-top: var(--space-md);
-  padding-top: var(--space-md);
-  border-top: 1px solid var(--color-border);
+.emptyState {
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--color-border);
+  border-radius: 6px;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.audioList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
   gap: 8px;
 }
 
-.pingLabel {
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
-.pingControls {
+.audioItem {
   display: flex;
-  gap: 8px;
-}
-
-.pingInput {
-  flex: 1;
-  padding: 8px 10px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
   border: 1px solid var(--color-border);
   border-radius: 6px;
-  font: inherit;
+  background-color: var(--color-bg);
+}
+
+.audioInfo {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.audioName {
   font-size: 0.875rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.pingButton {
-  padding: 8px 14px;
-  border: 1px solid var(--color-accent);
-  border-radius: 6px;
-  background-color: var(--color-accent);
-  color: #ffffff;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.pingButton:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.pingFeedback {
-  margin: 0;
-  font-size: 0.8125rem;
+.audioMeta {
+  font-size: 0.75rem;
   color: var(--color-text-muted);
-  word-break: break-word;
+}
+
+.audioActions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.renameForm {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.renameInput {
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.8125rem;
 }

@@ -1,7 +1,8 @@
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { AudioPlaybackBackend, AudioPlayRequest } from '../../electron/main/services/audio/audio-backend';
-import { AudioPrototypeService } from '../../electron/main/services/audio/audio-prototype-service';
+import type { AudioPlaybackState } from '../../electron/main/services/audio/audio-engine';
+import { AudioEngineService } from '../../electron/main/services/audio/audio-engine-service';
 
 const SAMPLE_WAV = join(process.cwd(), 'resources', 'samples', 'sample-bell.wav');
 const SAMPLE_MP3 = join(process.cwd(), 'resources', 'samples', 'sample-chime.mp3');
@@ -17,9 +18,10 @@ function createMockBackend(overrides: Partial<AudioPlaybackBackend> = {}): Audio
   };
 }
 
-describe('AudioPrototypeService', () => {
-  it('plays WAV and MP3 sequentially without overlapping', async () => {
+describe('AudioEngineService', () => {
+  it('plays WAV and MP3 sequentially, broadcasts state transitions, and blocks overlap', async () => {
     const events: string[] = [];
+    const observedStatuses: string[] = [];
     const firstGate: { release: (() => void) | null } = { release: null };
 
     const backend = createMockBackend({
@@ -40,15 +42,19 @@ describe('AudioPrototypeService', () => {
       )
     });
 
-    const service = new AudioPrototypeService(backend);
-    await service.initialize();
+    const engine = new AudioEngineService(backend, 75);
+    const unsubscribe = engine.onStateChange((state: AudioPlaybackState) => {
+      observedStatuses.push(state.status);
+    });
 
-    const sequencePromise = service.playSequence([SAMPLE_WAV, SAMPLE_MP3]);
+    await engine.initialize();
+    expect(backend.setVolume).toHaveBeenCalledWith(75);
 
-    // While first file is still playing, second file must not have started and concurrent play must fail
-    await expect(service.play(SAMPLE_MP3)).rejects.toThrow(/sedang diputar/i);
+    const sequencePromise = engine.playSequence([SAMPLE_WAV, SAMPLE_MP3]);
+
+    await expect(engine.play(SAMPLE_MP3)).rejects.toThrow(/sedang diputar/i);
     expect(events).toEqual(['start:audio/wav']);
-    expect(service.getStatus()).toBe('playing');
+    expect(engine.getStatus()).toBe('playing');
 
     firstGate.release?.();
     await sequencePromise;
@@ -59,7 +65,11 @@ describe('AudioPrototypeService', () => {
       'start:audio/mpeg',
       'end:audio/mpeg'
     ]);
-    expect(service.getStatus()).toBe('idle');
+    expect(engine.getStatus()).toBe('idle');
+    expect(observedStatuses).toContain('playing');
+    expect(observedStatuses[observedStatuses.length - 1]).toBe('idle');
+
+    unsubscribe();
   });
 
   it('stops active sequence playback without starting subsequent items', async () => {
@@ -79,36 +89,36 @@ describe('AudioPrototypeService', () => {
       })
     });
 
-    const service = new AudioPrototypeService(backend);
-    await service.initialize();
+    const engine = new AudioEngineService(backend);
+    await engine.initialize();
 
-    const sequencePromise = service.playSequence([SAMPLE_WAV, SAMPLE_MP3]);
-    expect(service.getStatus()).toBe('playing');
+    const sequencePromise = engine.playSequence([SAMPLE_WAV, SAMPLE_MP3]);
+    expect(engine.getStatus()).toBe('playing');
 
-    await service.stop();
+    await engine.stop();
     await sequencePromise;
 
     expect(played).toEqual([SAMPLE_WAV]);
-    expect(service.getStatus()).toBe('idle');
+    expect(engine.getStatus()).toBe('idle');
   });
 
-  it('validates volume range and captures backend errors cleanly', async () => {
+  it('validates volume range and captures backend playback errors cleanly', async () => {
     const backend = createMockBackend({
       play: vi.fn(async () => {
         throw new Error('Media decode error');
       })
     });
 
-    const service = new AudioPrototypeService(backend);
-    await service.initialize();
+    const engine = new AudioEngineService(backend);
+    await engine.initialize();
 
-    await expect(service.setVolume(101)).rejects.toThrow(/0 hingga 100/);
-    await expect(service.setVolume(-1)).rejects.toThrow(/0 hingga 100/);
-    await service.setVolume(45);
-    expect(service.getState().volume).toBe(45);
+    await expect(engine.setVolume(101)).rejects.toThrow(/0 hingga 100/);
+    await expect(engine.setVolume(-1)).rejects.toThrow(/0 hingga 100/);
+    await engine.setVolume(45);
+    expect(engine.getState().volume).toBe(45);
 
-    await expect(service.play(SAMPLE_MP3)).rejects.toThrow(/Media decode error/);
-    expect(service.getStatus()).toBe('error');
-    expect(service.getState().lastError).toBe('Media decode error');
+    await expect(engine.play(SAMPLE_MP3)).rejects.toThrow(/Media decode error/);
+    expect(engine.getStatus()).toBe('error');
+    expect(engine.getState().lastError).toBe('Media decode error');
   });
 });

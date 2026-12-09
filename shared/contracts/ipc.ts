@@ -27,13 +27,27 @@ export interface SystemPingResult {
   receivedAt: string;
 }
 
-export type AudioPrototypeStatus = 'idle' | 'playing' | 'stopping' | 'error';
+export type AudioStatus = 'idle' | 'playing' | 'stopping' | 'error';
 
-export type AudioPrototypeSampleKey = 'wav' | 'mp3' | 'corrupt';
-
-export interface AudioPrototypeState {
-  status: AudioPrototypeStatus;
+export interface AudioPlaybackState {
+  status: AudioStatus;
   volume: number;
-  currentFile: string | null;
+  currentFilePath: string | null;
   lastError: string | null;
+}
+
+export interface AudioItem {
+  id: number;
+  name: string;
+  fileName: string;
+  relativePath: string;
+  sourceType: 'IMPORTED' | 'GENERATED_TTS';
+  mimeType: string;
+  fileSize: number;
+  durationMs: number;
+  checksum: string;
+  inUse: boolean;
+  fileExists: boolean;
+  createdAt: string;
+  updatedAt: string | null;
 }

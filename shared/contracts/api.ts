@@ -1,12 +1,14 @@
 import type {
   AppStatus,
-  AudioPrototypeState,
+  AudioItem,
+  AudioPlaybackState,
   IpcResponse,
   SystemPingResult
 } from '@shared/contracts/ipc';
 import type {
-  AudioPrototypePlaySampleInput,
-  AudioPrototypeSetVolumeInput,
+  AudioIdInput,
+  AudioRenameInput,
+  AudioSetVolumeInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -28,11 +30,15 @@ export interface SchoolBellAPI {
   system: {
     ping(input: SystemPingInput): Promise<IpcResponse<SystemPingResult>>;
   };
-  audioPrototype: {
-    getState(): Promise<IpcResponse<AudioPrototypeState>>;
-    playSample(input: AudioPrototypePlaySampleInput): Promise<IpcResponse<AudioPrototypeState>>;
-    playSequence(): Promise<IpcResponse<AudioPrototypeState>>;
-    stop(): Promise<IpcResponse<AudioPrototypeState>>;
-    setVolume(input: AudioPrototypeSetVolumeInput): Promise<IpcResponse<AudioPrototypeState>>;
+  audio: {
+    list(): Promise<IpcResponse<AudioItem[]>>;
+    import(): Promise<IpcResponse<AudioItem | null>>;
+    rename(input: AudioRenameInput): Promise<IpcResponse<AudioItem>>;
+    delete(input: AudioIdInput): Promise<IpcResponse<{ id: number }>>;
+    preview(input: AudioIdInput): Promise<IpcResponse<AudioPlaybackState>>;
+    stop(): Promise<IpcResponse<AudioPlaybackState>>;
+    setVolume(input: AudioSetVolumeInput): Promise<IpcResponse<AudioPlaybackState>>;
+    getState(): Promise<IpcResponse<AudioPlaybackState>>;
+    onStateChanged(callback: (state: AudioPlaybackState) => void): () => void;
   };
 }

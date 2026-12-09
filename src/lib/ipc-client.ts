@@ -1,13 +1,15 @@
 import type { AppRuntimeInfo, SchoolBellAPI } from '@shared/contracts/api';
 import type {
   AppStatus,
-  AudioPrototypeState,
+  AudioItem,
+  AudioPlaybackState,
   IpcResponse,
   SystemPingResult
 } from '@shared/contracts/ipc';
 import type {
-  AudioPrototypePlaySampleInput,
-  AudioPrototypeSetVolumeInput,
+  AudioIdInput,
+  AudioRenameInput,
+  AudioSetVolumeInput,
   SystemPingInput
 } from '@shared/schemas/ipc';
 
@@ -55,45 +57,69 @@ export const ipcClient = {
       return api.system.ping(input);
     }
   },
-  audioPrototype: {
-    async getState(): Promise<IpcResponse<AudioPrototypeState>> {
+  audio: {
+    async list(): Promise<IpcResponse<AudioItem[]>> {
       const api = getPreloadApi();
       if (!api) {
         return bridgeUnavailableResponse();
       }
-      return api.audioPrototype.getState();
+      return api.audio.list();
     },
-    async playSample(
-      input: AudioPrototypePlaySampleInput
-    ): Promise<IpcResponse<AudioPrototypeState>> {
+    async import(): Promise<IpcResponse<AudioItem | null>> {
       const api = getPreloadApi();
       if (!api) {
         return bridgeUnavailableResponse();
       }
-      return api.audioPrototype.playSample(input);
+      return api.audio.import();
     },
-    async playSequence(): Promise<IpcResponse<AudioPrototypeState>> {
+    async rename(input: AudioRenameInput): Promise<IpcResponse<AudioItem>> {
       const api = getPreloadApi();
       if (!api) {
         return bridgeUnavailableResponse();
       }
-      return api.audioPrototype.playSequence();
+      return api.audio.rename(input);
     },
-    async stop(): Promise<IpcResponse<AudioPrototypeState>> {
+    async delete(input: AudioIdInput): Promise<IpcResponse<{ id: number }>> {
       const api = getPreloadApi();
       if (!api) {
         return bridgeUnavailableResponse();
       }
-      return api.audioPrototype.stop();
+      return api.audio.delete(input);
     },
-    async setVolume(
-      input: AudioPrototypeSetVolumeInput
-    ): Promise<IpcResponse<AudioPrototypeState>> {
+    async preview(input: AudioIdInput): Promise<IpcResponse<AudioPlaybackState>> {
       const api = getPreloadApi();
       if (!api) {
         return bridgeUnavailableResponse();
       }
-      return api.audioPrototype.setVolume(input);
+      return api.audio.preview(input);
+    },
+    async stop(): Promise<IpcResponse<AudioPlaybackState>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.audio.stop();
+    },
+    async setVolume(input: AudioSetVolumeInput): Promise<IpcResponse<AudioPlaybackState>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.audio.setVolume(input);
+    },
+    async getState(): Promise<IpcResponse<AudioPlaybackState>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.audio.getState();
+    },
+    onStateChanged(callback: (state: AudioPlaybackState) => void): () => void {
+      const api = getPreloadApi();
+      if (!api) {
+        return () => {};
+      }
+      return api.audio.onStateChanged(callback);
     }
   }
 };

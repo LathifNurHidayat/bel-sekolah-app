@@ -1,4 +1,6 @@
-export type AudioStatus = 'idle' | 'playing' | 'stopping' | 'error';
+import type { AudioStatus } from './audio-engine';
+
+export type { AudioStatus };
 
 export interface AudioPlayRequest {
   filePath: string;

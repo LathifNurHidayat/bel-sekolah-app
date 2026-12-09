@@ -40,6 +40,13 @@ describe('ipcClient', () => {
   });
 
   it('forwards requests to window.schoolBellAPI when available', async () => {
+    const idleState = {
+      status: 'idle' as const,
+      volume: 80,
+      currentFilePath: null,
+      lastError: null
+    };
+
     const mockApi: SchoolBellAPI = {
       app: {
         getRuntimeInfo: vi.fn(() => ({
@@ -71,27 +78,19 @@ describe('ipcClient', () => {
           }
         }))
       },
-      audioPrototype: {
-        getState: vi.fn(async () => ({
-          ok: true as const,
-          data: { status: 'idle' as const, volume: 80, currentFile: null, lastError: null }
+      audio: {
+        list: vi.fn(async () => ({ ok: true as const, data: [] })),
+        import: vi.fn(async () => ({ ok: true as const, data: null })),
+        rename: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not found' }
         })),
-        playSample: vi.fn(async () => ({
-          ok: true as const,
-          data: { status: 'idle' as const, volume: 80, currentFile: null, lastError: null }
-        })),
-        playSequence: vi.fn(async () => ({
-          ok: true as const,
-          data: { status: 'idle' as const, volume: 80, currentFile: null, lastError: null }
-        })),
-        stop: vi.fn(async () => ({
-          ok: true as const,
-          data: { status: 'idle' as const, volume: 80, currentFile: null, lastError: null }
-        })),
-        setVolume: vi.fn(async () => ({
-          ok: true as const,
-          data: { status: 'idle' as const, volume: 80, currentFile: null, lastError: null }
-        }))
+        delete: vi.fn(async () => ({ ok: true as const, data: { id: 1 } })),
+        preview: vi.fn(async () => ({ ok: true as const, data: idleState })),
+        stop: vi.fn(async () => ({ ok: true as const, data: idleState })),
+        setVolume: vi.fn(async () => ({ ok: true as const, data: idleState })),
+        getState: vi.fn(async () => ({ ok: true as const, data: idleState })),
+        onStateChanged: vi.fn(() => () => {})
       }
     };
 
@@ -106,5 +105,8 @@ describe('ipcClient', () => {
     const ping = await ipcClient.system.ping({ message: 'tes' });
     expect(mockApi.system.ping).toHaveBeenCalledWith({ message: 'tes' });
     expect(ping.ok).toBe(true);
+
+    const list = await ipcClient.audio.list();
+    expect(list).toEqual({ ok: true, data: [] });
   });
 });

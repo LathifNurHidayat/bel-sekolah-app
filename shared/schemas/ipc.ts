@@ -12,14 +12,25 @@ export const systemPingInputSchema = z.object({
 
 export type SystemPingInput = z.infer<typeof systemPingInputSchema>;
 
-export const audioPrototypePlaySampleSchema = z.object({
-  sample: z.enum(['wav', 'mp3', 'corrupt'])
+export const audioIdInputSchema = z.object({
+  id: z.number().int().positive('ID audio tidak valid')
 });
 
-export type AudioPrototypePlaySampleInput = z.infer<typeof audioPrototypePlaySampleSchema>;
+export type AudioIdInput = z.infer<typeof audioIdInputSchema>;
 
-export const audioPrototypeSetVolumeSchema = z.object({
+export const audioRenameInputSchema = z.object({
+  id: z.number().int().positive('ID audio tidak valid'),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Nama audio tidak boleh kosong')
+    .max(120, 'Nama audio maksimal 120 karakter')
+});
+
+export type AudioRenameInput = z.infer<typeof audioRenameInputSchema>;
+
+export const audioSetVolumeInputSchema = z.object({
   volume: z.number().int().min(0).max(100)
 });
 
-export type AudioPrototypeSetVolumeInput = z.infer<typeof audioPrototypeSetVolumeSchema>;
+export type AudioSetVolumeInput = z.infer<typeof audioSetVolumeInputSchema>;

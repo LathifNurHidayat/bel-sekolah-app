@@ -1,6 +1,10 @@
 import { app, BrowserWindow, protocol } from 'electron';
+import { IPC_CHANNELS } from '@shared/constants/ipc';
 import { registerIpcHandlers } from './ipc/register-handlers';
-import { AudioPrototypeService } from './services/audio/audio-prototype-service';
+import { AudioRepository } from './repositories/audio-repository';
+import { SETTING_KEYS, SettingRepository } from './repositories/setting-repository';
+import { AudioEngineService } from './services/audio/audio-engine-service';
+import { AudioLibraryService } from './services/audio/audio-library-service';
 import {
   AUDIO_MEDIA_SCHEME,
   ChromiumAudioBackend
@@ -38,6 +42,15 @@ function getResourceOptions() {
     appPath: app.getAppPath(),
     resourcesPath: process.resourcesPath
   };
+}
+
+function resolveInitialMasterVolume(settingRepository: SettingRepository): number {
+  const raw = settingRepository.get(SETTING_KEYS.MASTER_VOLUME);
+  if (!raw) {
+    return 80;
+  }
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isInteger(parsed) && parsed >= 0 && parsed <= 100 ? parsed : 80;
 }
 
 function openOrFocusMainWindow(): void {
@@ -83,11 +96,32 @@ async function bootstrapApplication(): Promise<void> {
     dbService.close();
   });
 
-  const audioPrototypeService = new AudioPrototypeService(new ChromiumAudioBackend());
-  await audioPrototypeService.initialize();
-  lifecycleService.registerShutdownHook('audio-prototype', async () => {
-    await audioPrototypeService.shutdown();
+  const db = dbService.getConnection();
+  const settingRepository = new SettingRepository(db);
+  const audioRepository = new AudioRepository(db);
+
+  const initialVolume = resolveInitialMasterVolume(settingRepository);
+  const audioEngineService = new AudioEngineService(new ChromiumAudioBackend(), initialVolume);
+  await audioEngineService.initialize();
+  lifecycleService.registerShutdownHook('audio-engine', async () => {
+    await audioEngineService.shutdown();
   });
+
+  const unsubscribeAudioState = audioEngineService.onStateChange((state) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send(IPC_CHANNELS.AUDIO_STATE_CHANGED, state);
+    }
+  });
+  lifecycleService.registerShutdownHook('audio-state-listener', () => {
+    unsubscribeAudioState();
+  });
+
+  const audioLibraryService = new AudioLibraryService(
+    audioRepository,
+    settingRepository,
+    audioEngineService,
+    storagePaths
+  );
 
   const trayService = new TrayService({
     iconPath: resolveResourcePath('tray-icon.png', resourceOptions),
@@ -108,8 +142,9 @@ async function bootstrapApplication(): Promise<void> {
   registerIpcHandlers({
     databaseService: dbService,
     storagePaths,
-    audioPrototypeService,
-    resourceOptions
+    audioLibraryService,
+    audioEngineService,
+    getMainWindow: () => mainWindow
   });
   openOrFocusMainWindow();
 }
