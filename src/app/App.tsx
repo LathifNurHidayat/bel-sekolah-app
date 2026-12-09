@@ -525,7 +525,11 @@ export function App() {
       isActive
     });
     if (!response.ok) {
-      setErrorMessage(response.error.details?.endDate?.[0] ?? response.error.message);
+      setErrorMessage(
+        response.error.details?.endDate?.[0] ??
+          response.error.details?.startDate?.[0] ??
+          response.error.message
+      );
       return false;
     }
 

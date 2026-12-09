@@ -26,6 +26,21 @@ interface ScheduleProfilePanelProps {
   onDeletePeriod: (periodId: number) => Promise<void>;
 }
 
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function validatePeriodInputs(startDate: string, endDate: string): string | null {
+  if (!ISO_DATE_PATTERN.test(startDate)) {
+    return 'Tanggal mulai harus diisi dengan format YYYY-MM-DD.';
+  }
+  if (!ISO_DATE_PATTERN.test(endDate)) {
+    return 'Tanggal selesai harus diisi dengan format YYYY-MM-DD.';
+  }
+  if (endDate < startDate) {
+    return 'Tanggal selesai tidak boleh lebih kecil dari tanggal mulai.';
+  }
+  return null;
+}
+
 export function ScheduleProfilePanel({
   profiles,
   resolvedProfile,
@@ -40,6 +55,9 @@ export function ScheduleProfilePanel({
   onTogglePeriodActive,
   onDeletePeriod
 }: ScheduleProfilePanelProps) {
+  const [dateDraft, setDateDraft] = useState(checkedDate);
+  const [localError, setLocalError] = useState<string | null>(null);
+
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
 
@@ -47,8 +65,12 @@ export function ScheduleProfilePanel({
   const [editProfileName, setEditProfileName] = useState('');
   const [editProfileDesc, setEditProfileDesc] = useState('');
 
-  const [newPeriodStartByProfile, setNewPeriodStartByProfile] = useState<Record<number, string>>({});
-  const [newPeriodEndByProfile, setNewPeriodEndByProfile] = useState<Record<number, string>>({});
+  const [newPeriodStartByProfile, setNewPeriodStartByProfile] = useState<
+    Record<number, string | undefined>
+  >({});
+  const [newPeriodEndByProfile, setNewPeriodEndByProfile] = useState<
+    Record<number, string | undefined>
+  >({});
 
   const [editingPeriodId, setEditingPeriodId] = useState<number | null>(null);
   const [editStartDate, setEditStartDate] = useState('');
@@ -81,14 +103,31 @@ export function ScheduleProfilePanel({
     event.preventDefault();
     const startDate = newPeriodStartByProfile[profileId] ?? checkedDate;
     const endDate = newPeriodEndByProfile[profileId] ?? checkedDate;
+
+    const validationError = validatePeriodInputs(startDate, endDate);
+    if (validationError) {
+      setLocalError(validationError);
+      return;
+    }
+
+    setLocalError(null);
     const ok = await onCreatePeriod(profileId, startDate, endDate);
     if (ok) {
-      setNewPeriodStartByProfile((prev) => ({ ...prev, [profileId]: '' }));
-      setNewPeriodEndByProfile((prev) => ({ ...prev, [profileId]: '' }));
+      setNewPeriodStartByProfile((prev) => {
+        const next = { ...prev };
+        delete next[profileId];
+        return next;
+      });
+      setNewPeriodEndByProfile((prev) => {
+        const next = { ...prev };
+        delete next[profileId];
+        return next;
+      });
     }
   }
 
   function startEditPeriod(period: SchedulePeriodItem) {
+    setLocalError(null);
     setEditingPeriodId(period.id);
     setEditStartDate(period.startDate);
     setEditEndDate(period.endDate);
@@ -99,6 +138,13 @@ export function ScheduleProfilePanel({
     period: SchedulePeriodItem
   ) {
     event.preventDefault();
+    const validationError = validatePeriodInputs(editStartDate, editEndDate);
+    if (validationError) {
+      setLocalError(validationError);
+      return;
+    }
+
+    setLocalError(null);
     const ok = await onUpdatePeriod(period.id, editStartDate, editEndDate, period.isActive);
     if (ok) {
       setEditingPeriodId(null);
@@ -110,6 +156,8 @@ export function ScheduleProfilePanel({
       <div className={styles.sectionHeader}>
         <h2 className={styles.sectionTitle}>Profil &amp; Periode Jadwal ({profiles.length})</h2>
       </div>
+
+      {localError ? <p className={styles.errorText}>{localError}</p> : null}
 
       <div className={styles.resolutionBox}>
         <div className={styles.audioInfo}>
@@ -125,10 +173,13 @@ export function ScheduleProfilePanel({
         <input
           className={styles.dateInput}
           type="date"
-          value={checkedDate}
+          value={dateDraft}
           onChange={(event) => {
-            if (event.target.value) {
-              void onCheckDate(event.target.value);
+            const nextDate = event.target.value;
+            setDateDraft(nextDate);
+            if (ISO_DATE_PATTERN.test(nextDate)) {
+              setLocalError(null);
+              void onCheckDate(nextDate);
             }
           }}
         />
@@ -164,8 +215,8 @@ export function ScheduleProfilePanel({
       ) : (
         <div className={styles.playlistStack}>
           {profiles.map((profile) => {
-            const startDraft = newPeriodStartByProfile[profile.id] || checkedDate;
-            const endDraft = newPeriodEndByProfile[profile.id] || checkedDate;
+            const startDraft = newPeriodStartByProfile[profile.id] ?? checkedDate;
+            const endDraft = newPeriodEndByProfile[profile.id] ?? checkedDate;
 
             return (
               <article key={profile.id} className={styles.playlistCard}>
@@ -254,12 +305,13 @@ export function ScheduleProfilePanel({
                       className={styles.dateInput}
                       type="date"
                       value={startDraft}
-                      onChange={(event) =>
+                      onChange={(event) => {
+                        setLocalError(null);
                         setNewPeriodStartByProfile((prev) => ({
                           ...prev,
                           [profile.id]: event.target.value
-                        }))
-                      }
+                        }));
+                      }}
                     />
                   </label>
                   <label className={styles.dateField}>
@@ -268,12 +320,13 @@ export function ScheduleProfilePanel({
                       className={styles.dateInput}
                       type="date"
                       value={endDraft}
-                      onChange={(event) =>
+                      onChange={(event) => {
+                        setLocalError(null);
                         setNewPeriodEndByProfile((prev) => ({
                           ...prev,
                           [profile.id]: event.target.value
-                        }))
-                      }
+                        }));
+                      }}
                     />
                   </label>
                   <button className={styles.secondaryButton} type="submit">
@@ -296,13 +349,19 @@ export function ScheduleProfilePanel({
                               className={styles.dateInput}
                               type="date"
                               value={editStartDate}
-                              onChange={(event) => setEditStartDate(event.target.value)}
+                              onChange={(event) => {
+                                setLocalError(null);
+                                setEditStartDate(event.target.value);
+                              }}
                             />
                             <input
                               className={styles.dateInput}
                               type="date"
                               value={editEndDate}
-                              onChange={(event) => setEditEndDate(event.target.value)}
+                              onChange={(event) => {
+                                setLocalError(null);
+                                setEditEndDate(event.target.value);
+                              }}
                             />
                             <button className={styles.primaryButton} type="submit">
                               Simpan
