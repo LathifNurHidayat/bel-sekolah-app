@@ -5,8 +5,11 @@ import type {
   AppStatus,
   AudioItem,
   AudioPlaybackState,
+  BackupArchiveInfo,
+  BackupInspectionResult,
   IpcResponse,
   PlaylistSummary,
+  RestoreBackupResult,
   ScheduleItem,
   SchedulePeriodItem,
   ScheduleProfileItem,
@@ -23,6 +26,9 @@ import type {
   AudioIdInput,
   AudioRenameInput,
   AudioSetVolumeInput,
+  BackupCreateInput,
+  BackupFileNameInput,
+  BackupRestoreInput,
   PeriodCreateInput,
   PeriodIdInput,
   PeriodSetActiveInput,
@@ -138,5 +144,14 @@ export interface SchoolBellAPI {
     get(): Promise<IpcResponse<AppSettings>>;
     update(input: SettingsUpdateInput): Promise<IpcResponse<AppSettings>>;
     getStorageInfo(): Promise<IpcResponse<StorageInfo>>;
+  };
+  backup: {
+    list(): Promise<IpcResponse<BackupArchiveInfo[]>>;
+    create(input?: BackupCreateInput): Promise<IpcResponse<BackupArchiveInfo>>;
+    exportToFile(): Promise<IpcResponse<BackupArchiveInfo | null>>;
+    selectAndInspect(): Promise<IpcResponse<BackupInspectionResult | null>>;
+    inspectLocal(input: BackupFileNameInput): Promise<IpcResponse<BackupInspectionResult>>;
+    restore(input: BackupRestoreInput): Promise<IpcResponse<RestoreBackupResult>>;
+    delete(input: BackupFileNameInput): Promise<IpcResponse<{ fileName: string }>>;
   };
 }

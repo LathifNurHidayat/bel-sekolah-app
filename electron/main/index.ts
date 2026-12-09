@@ -14,6 +14,11 @@ import { PlaylistService } from './services/audio/playlist-service';
 import { ScheduleProfileService } from './services/schedule/schedule-profile-service';
 import { ScheduleService } from './services/schedule/schedule-service';
 import { SchedulerService } from './services/scheduler/scheduler-service';
+import { BackupService } from './services/backup/backup-service';
+import {
+  AutostartService,
+  createElectronAutostartAdapter
+} from './services/settings/autostart-service';
 import { SettingsService } from './services/settings/settings-service';
 import { AnnouncementService } from './services/tts/announcement-service';
 import { cleanupTempTtsFiles, PiperTtsService } from './services/tts/piper-tts-service';
@@ -220,14 +225,53 @@ async function bootstrapApplication(): Promise<void> {
     triggerRecalculate
   );
 
+  const autostartService = new AutostartService(createElectronAutostartAdapter(app));
+
   const settingsService = new SettingsService(
     settingRepository,
     audioRepository,
     announcementRepository,
     audioEngineService,
-    storagePaths
+    storagePaths,
+    autostartService
   );
   settingsServiceRef = settingsService;
+
+  const initialSettings = settingsService.getSettings();
+  autostartService.sync({
+    enabled: initialSettings.autostart,
+    startMinimized: initialSettings.startMinimized
+  });
+
+  const backupService = new BackupService({
+    databaseService: dbService,
+    audioRepository,
+    announcementRepository,
+    storagePaths,
+    appVersion: app.getVersion(),
+    stopRuntimeServices: async () => {
+      await schedulerService.stop();
+      await audioEngineService.stop();
+    },
+    onDatabaseReplaced: (nextDb) => {
+      settingRepository.updateConnection(nextDb);
+      audioRepository.updateConnection(nextDb);
+      playlistRepository.updateConnection(nextDb);
+      announcementRepository.updateConnection(nextDb);
+      scheduleProfileRepository.updateConnection(nextDb);
+      scheduleRepository.updateConnection(nextDb);
+      schedulerExecutionRepository.updateConnection(nextDb);
+    },
+    onAfterRestore: async () => {
+      const restoredSettings = settingsService.getSettings();
+      await audioEngineService.setVolume(restoredSettings.masterVolume);
+      autostartService.sync({
+        enabled: restoredSettings.autostart,
+        startMinimized: restoredSettings.startMinimized
+      });
+      schedulerService.start();
+    }
+  });
 
   const trayService = new TrayService({
     iconPath: resolveResourcePath('tray-icon.png', resourceOptions),
@@ -256,10 +300,13 @@ async function bootstrapApplication(): Promise<void> {
     scheduleService,
     schedulerService,
     settingsService,
+    backupService,
     getMainWindow: () => mainWindow
   });
   schedulerService.start();
-  openOrFocusMainWindow({ startMinimized: settingsService.getSettings().startMinimized });
+  openOrFocusMainWindow({
+    startMinimized: initialSettings.startMinimized || process.argv.includes('--hidden')
+  });
 }
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();

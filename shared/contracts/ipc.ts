@@ -255,3 +255,37 @@ export interface StorageInfo {
   audioCount: number;
   announcementCount: number;
 }
+
+export interface BackupArchiveInfo {
+  fileName: string;
+  filePath: string;
+  sizeBytes: number;
+  createdAt: string;
+  appVersion: string | null;
+  schemaVersion: number | null;
+  audioCount: number | null;
+  announcementCount: number | null;
+  label: string | null;
+}
+
+export interface BackupInspectionResult {
+  filePath: string;
+  fileName: string;
+  sizeBytes: number;
+  backupVersion: number;
+  appVersion: string;
+  schemaVersion: number;
+  createdAt: string;
+  label: string;
+  audioCount: number;
+  announcementCount: number;
+  fileCount: number;
+}
+
+export interface RestoreBackupResult {
+  restoredFromFile: string;
+  safetyBackupFile: string;
+  restoredAudioCount: number;
+  restoredAnnouncementCount: number;
+  schemaVersion: number;
+}

@@ -9,9 +9,12 @@ import type {
   AppStatus,
   AudioItem,
   AudioPlaybackState,
+  BackupArchiveInfo,
+  BackupInspectionResult,
   ExecutionHistoryItem,
   IpcResponse,
   PlaylistSummary,
+  RestoreBackupResult,
   ScheduleItem,
   SchedulePeriodItem,
   ScheduleProfileItem,
@@ -27,6 +30,9 @@ import type {
   AudioIdInput,
   AudioRenameInput,
   AudioSetVolumeInput,
+  BackupCreateInput,
+  BackupFileNameInput,
+  BackupRestoreInput,
   PeriodCreateInput,
   PeriodIdInput,
   PeriodSetActiveInput,
@@ -209,6 +215,22 @@ const api: SchoolBellAPI = {
       ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_UPDATE, input),
     getStorageInfo: (): Promise<IpcResponse<StorageInfo>> =>
       ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_GET_STORAGE_INFO)
+  },
+  backup: {
+    list: (): Promise<IpcResponse<BackupArchiveInfo[]>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.BACKUP_LIST),
+    create: (input?: BackupCreateInput): Promise<IpcResponse<BackupArchiveInfo>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.BACKUP_CREATE, input),
+    exportToFile: (): Promise<IpcResponse<BackupArchiveInfo | null>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.BACKUP_EXPORT),
+    selectAndInspect: (): Promise<IpcResponse<BackupInspectionResult | null>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.BACKUP_SELECT_AND_INSPECT),
+    inspectLocal: (input: BackupFileNameInput): Promise<IpcResponse<BackupInspectionResult>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.BACKUP_INSPECT_LOCAL, input),
+    restore: (input: BackupRestoreInput): Promise<IpcResponse<RestoreBackupResult>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.BACKUP_RESTORE, input),
+    delete: (input: BackupFileNameInput): Promise<IpcResponse<{ fileName: string }>> =>
+      ipcRenderer.invoke(IPC_CHANNELS.BACKUP_DELETE, input)
   }
 };
 

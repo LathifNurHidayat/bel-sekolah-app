@@ -77,7 +77,11 @@ function mapPlaylistItemRow(row: RawPlaylistItemRow): PlaylistItemRow {
 }
 
 export class PlaylistRepository {
-  constructor(private readonly db: Database.Database) {}
+  constructor(private db: Database.Database) {}
+
+  updateConnection(nextDb: Database.Database): void {
+    this.db = nextDb;
+  }
 
   findAllWithItems(): PlaylistWithItemsRow[] {
     const playlistRows = this.db

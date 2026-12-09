@@ -330,3 +330,30 @@ export const settingsUpdateInputSchema = z.object({
 });
 
 export type SettingsUpdateInput = z.infer<typeof settingsUpdateInputSchema>;
+
+export const backupCreateInputSchema = z
+  .object({
+    label: z.string().trim().min(1).max(80).optional()
+  })
+  .optional();
+
+export type BackupCreateInput = z.infer<typeof backupCreateInputSchema>;
+
+export const backupFileNameInputSchema = z.object({
+  fileName: z
+    .string()
+    .trim()
+    .min(1, 'Nama file backup tidak valid')
+    .max(255)
+    .refine((val) => !val.includes('/') && !val.includes('\\') && !val.includes('..'), {
+      message: 'Nama file backup tidak valid'
+    })
+});
+
+export type BackupFileNameInput = z.infer<typeof backupFileNameInputSchema>;
+
+export const backupRestoreInputSchema = z.object({
+  filePath: z.string().trim().min(1, 'Lokasi file backup tidak boleh kosong')
+});
+
+export type BackupRestoreInput = z.infer<typeof backupRestoreInputSchema>;

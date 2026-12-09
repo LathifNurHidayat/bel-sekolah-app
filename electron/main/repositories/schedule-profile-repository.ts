@@ -75,7 +75,11 @@ function mapPeriodRow(row: RawPeriodRow): SchedulePeriodRow {
 }
 
 export class ScheduleProfileRepository {
-  constructor(private readonly db: Database.Database) {}
+  constructor(private db: Database.Database) {}
+
+  updateConnection(nextDb: Database.Database): void {
+    this.db = nextDb;
+  }
 
   findAllProfilesWithPeriods(): ScheduleProfileRow[] {
     const profileRows = this.db

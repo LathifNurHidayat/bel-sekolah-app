@@ -8,6 +8,7 @@ import { SETTING_KEYS, SettingRepository } from '../../repositories/setting-repo
 import type { AudioEngineService } from '../audio/audio-engine-service';
 import { appLogger } from '../logging/logger';
 import type { AppStoragePaths } from '../storage/app-paths';
+import type { AutostartService } from './autostart-service';
 
 export interface UpdateAppSettingsParams {
   masterVolume: number;
@@ -72,7 +73,8 @@ export class SettingsService {
     private readonly audioRepository: AudioRepository,
     private readonly announcementRepository: AnnouncementRepository,
     private readonly audioEngine: AudioEngineService,
-    private readonly storagePaths: AppStoragePaths
+    private readonly storagePaths: AppStoragePaths,
+    private readonly autostartService?: AutostartService
   ) {}
 
   getSettings(): AppSettings {
@@ -127,6 +129,11 @@ export class SettingsService {
       updatedAt
     );
     this.settingRepository.set(SETTING_KEYS.AUTOSTART, String(input.autostart), updatedAt);
+
+    this.autostartService?.sync({
+      enabled: input.autostart,
+      startMinimized: input.startMinimized
+    });
 
     appLogger.info('APPLICATION', 'Updated application settings', {
       masterVolume: input.masterVolume,

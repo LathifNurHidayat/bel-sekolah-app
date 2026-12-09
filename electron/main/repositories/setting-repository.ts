@@ -9,7 +9,11 @@ export const SETTING_KEYS = {
 } as const;
 
 export class SettingRepository {
-  constructor(private readonly db: Database.Database) {}
+  constructor(private db: Database.Database) {}
+
+  updateConnection(nextDb: Database.Database): void {
+    this.db = nextDb;
+  }
 
   get(key: string): string | null {
     const row = this.db

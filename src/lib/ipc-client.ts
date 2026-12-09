@@ -6,9 +6,12 @@ import type {
   AppStatus,
   AudioItem,
   AudioPlaybackState,
+  BackupArchiveInfo,
+  BackupInspectionResult,
   ExecutionHistoryItem,
   IpcResponse,
   PlaylistSummary,
+  RestoreBackupResult,
   ScheduleItem,
   SchedulePeriodItem,
   ScheduleProfileItem,
@@ -24,6 +27,9 @@ import type {
   AudioIdInput,
   AudioRenameInput,
   AudioSetVolumeInput,
+  BackupCreateInput,
+  BackupFileNameInput,
+  BackupRestoreInput,
   PeriodCreateInput,
   PeriodIdInput,
   PeriodSetActiveInput,
@@ -484,6 +490,57 @@ export const ipcClient = {
         return bridgeUnavailableResponse();
       }
       return api.settings.getStorageInfo();
+    }
+  },
+  backup: {
+    async list(): Promise<IpcResponse<BackupArchiveInfo[]>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.backup.list();
+    },
+    async create(input?: BackupCreateInput): Promise<IpcResponse<BackupArchiveInfo>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.backup.create(input);
+    },
+    async exportToFile(): Promise<IpcResponse<BackupArchiveInfo | null>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.backup.exportToFile();
+    },
+    async selectAndInspect(): Promise<IpcResponse<BackupInspectionResult | null>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.backup.selectAndInspect();
+    },
+    async inspectLocal(input: BackupFileNameInput): Promise<IpcResponse<BackupInspectionResult>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.backup.inspectLocal(input);
+    },
+    async restore(input: BackupRestoreInput): Promise<IpcResponse<RestoreBackupResult>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.backup.restore(input);
+    },
+    async delete(input: BackupFileNameInput): Promise<IpcResponse<{ fileName: string }>> {
+      const api = getPreloadApi();
+      if (!api) {
+        return bridgeUnavailableResponse();
+      }
+      return api.backup.delete(input);
     }
   }
 };

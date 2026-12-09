@@ -1,5 +1,5 @@
 import { dirname, join } from 'node:path';
-import { mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import Database from 'better-sqlite3';
 import { appLogger } from '../logging/logger';
 import { runMigrations } from './migration-runner';
@@ -80,6 +80,36 @@ export class DatabaseService {
 
   getSchemaVersion(): number {
     return this.schemaVersion;
+  }
+
+  /** Creates a consistent online backup snapshot even while WAL mode is active. */
+  async backupToFile(destinationPath: string): Promise<void> {
+    const db = this.getConnection();
+    mkdirSync(dirname(destinationPath), { recursive: true });
+    await db.backup(destinationPath);
+  }
+
+  /** Replaces the database file safely (checkpoint/close -> swap -> reopen with migrations). */
+  replaceDatabaseFromFile(sourceDbPath: string): Database.Database {
+    if (!existsSync(sourceDbPath)) {
+      throw new Error(`Validated restore database file not found: ${sourceDbPath}`);
+    }
+
+    this.close();
+
+    for (const sidecar of [
+      `${this.options.databaseFile}-wal`,
+      `${this.options.databaseFile}-shm`
+    ]) {
+      if (existsSync(sidecar)) {
+        rmSync(sidecar, { force: true });
+      }
+    }
+
+    mkdirSync(dirname(this.options.databaseFile), { recursive: true });
+    copyFileSync(sourceDbPath, this.options.databaseFile);
+    this.initialize();
+    return this.getConnection();
   }
 
   close(): void {

@@ -10,6 +10,7 @@ import {
   type ScheduleProfileIpcDependencies
 } from './schedule-profile-handlers';
 import { registerScheduleHandlers, type ScheduleIpcDependencies } from './schedule-handlers';
+import { registerBackupHandlers, type BackupIpcDependencies } from './backup-handlers';
 import { registerSchedulerHandlers, type SchedulerIpcDependencies } from './scheduler-handlers';
 import { registerSettingsHandlers, type SettingsIpcDependencies } from './settings-handlers';
 
@@ -20,7 +21,8 @@ export type RootIpcDependencies = AppIpcDependencies &
   ScheduleProfileIpcDependencies &
   ScheduleIpcDependencies &
   SchedulerIpcDependencies &
-  SettingsIpcDependencies;
+  SettingsIpcDependencies &
+  BackupIpcDependencies;
 
 export function registerIpcHandlers(deps: RootIpcDependencies): void {
   registerAppHandlers(deps);
@@ -31,4 +33,5 @@ export function registerIpcHandlers(deps: RootIpcDependencies): void {
   registerScheduleHandlers(deps);
   registerSchedulerHandlers(deps);
   registerSettingsHandlers(deps);
+  registerBackupHandlers(deps);
 }

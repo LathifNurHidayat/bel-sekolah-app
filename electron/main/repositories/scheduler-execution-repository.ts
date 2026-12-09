@@ -45,7 +45,11 @@ function isUniqueConstraintError(error: unknown): boolean {
 }
 
 export class SchedulerExecutionRepository {
-  constructor(private readonly db: Database.Database) {}
+  constructor(private db: Database.Database) {}
+
+  updateConnection(nextDb: Database.Database): void {
+    this.db = nextDb;
+  }
 
   recoverInterruptedExecutions(finishedAt: string): number {
     const runTx = this.db.transaction(() => {

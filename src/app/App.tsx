@@ -7,6 +7,8 @@ import type {
   AppStatus,
   AudioItem,
   AudioPlaybackState,
+  BackupArchiveInfo,
+  BackupInspectionResult,
   ExecutionHistoryItem,
   PlaylistSummary,
   ScheduleItem,
@@ -71,6 +73,7 @@ export function App() {
     autostart: false
   });
   const [storageInfo, setStorageInfo] = useState<StorageInfo | null>(null);
+  const [backups, setBackups] = useState<BackupArchiveInfo[]>([]);
   const [schedulerState, setSchedulerState] = useState<SchedulerState>({
     status: 'stopped',
     activeProfileForToday: null,
@@ -122,7 +125,8 @@ export function App() {
       resolveRes,
       scheduleRes,
       execRes,
-      storageRes
+      storageRes,
+      backupsRes
     ] = await Promise.all([
       ipcClient.audio.list(),
       ipcClient.playlist.list(),
@@ -131,7 +135,8 @@ export function App() {
       ipcClient.scheduleProfile.resolveForDate({ date: targetDate }),
       ipcClient.schedule.list(),
       ipcClient.scheduler.listExecutions({ limit: 50 }),
-      ipcClient.settings.getStorageInfo()
+      ipcClient.settings.getStorageInfo(),
+      ipcClient.backup.list()
     ]);
 
     if (audioRes.ok) {
@@ -175,6 +180,10 @@ export function App() {
     if (storageRes.ok) {
       setStorageInfo(storageRes.data);
     }
+
+    if (backupsRes.ok) {
+      setBackups(backupsRes.data);
+    }
   }
 
   useEffect(() => {
@@ -213,7 +222,8 @@ export function App() {
       ipcClient.schedule.list(),
       ipcClient.scheduler.listExecutions({ limit: 50 }),
       ipcClient.settings.get(),
-      ipcClient.settings.getStorageInfo()
+      ipcClient.settings.getStorageInfo(),
+      ipcClient.backup.list()
     ]).then(
       ([
         audioRes,
@@ -225,7 +235,8 @@ export function App() {
         scheduleRes,
         execRes,
         settingsRes,
-        storageRes
+        storageRes,
+        backupsRes
       ]) => {
         if (!active) {
           return;
@@ -259,6 +270,9 @@ export function App() {
         }
         if (storageRes.ok) {
           setStorageInfo(storageRes.data);
+        }
+        if (backupsRes.ok) {
+          setBackups(backupsRes.data);
         }
       }
     );
@@ -894,6 +908,98 @@ export function App() {
     }
   }
 
+  async function handleCreateBackup() {
+    setErrorMessage(null);
+    const response = await ipcClient.backup.create({ label: 'manual' });
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return;
+    }
+
+    setFeedback(`Backup "${response.data.fileName}" berhasil dibuat.`);
+    await refreshAllMediaData();
+  }
+
+  async function handleExportBackup() {
+    setErrorMessage(null);
+    const response = await ipcClient.backup.exportToFile();
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return;
+    }
+
+    if (response.data) {
+      setFeedback(`Backup berhasil diekspor ke "${response.data.filePath}".`);
+      await handleRefreshStorageInfo();
+    }
+  }
+
+  async function handleSelectBackupToInspect(): Promise<BackupInspectionResult | null> {
+    setErrorMessage(null);
+    const response = await ipcClient.backup.selectAndInspect();
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return null;
+    }
+    return response.data;
+  }
+
+  async function handleInspectLocalBackup(fileName: string): Promise<BackupInspectionResult | null> {
+    setErrorMessage(null);
+    const response = await ipcClient.backup.inspectLocal({ fileName });
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return null;
+    }
+    return response.data;
+  }
+
+  async function handleRestoreBackup(filePath: string): Promise<boolean> {
+    setErrorMessage(null);
+    const response = await ipcClient.backup.restore({ filePath });
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return false;
+    }
+
+    const [settingsRes, statusRes, schedulerRes, audioStateRes] = await Promise.all([
+      ipcClient.settings.get(),
+      ipcClient.app.getStatus(),
+      ipcClient.scheduler.getState(),
+      ipcClient.audio.getState()
+    ]);
+    if (settingsRes.ok) {
+      setSettings(settingsRes.data);
+    }
+    if (statusRes.ok) {
+      setAppStatus(statusRes.data);
+    }
+    if (schedulerRes.ok) {
+      setSchedulerState(schedulerRes.data);
+    }
+    if (audioStateRes.ok) {
+      setAudioState(audioStateRes.data);
+    }
+
+    await refreshAllMediaData();
+    setFeedback(
+      `Data berhasil dipulihkan (${response.data.restoredAudioCount} audio, ${response.data.restoredAnnouncementCount} pengumuman). Safety backup tersimpan.`
+    );
+    return true;
+  }
+
+  async function handleDeleteBackup(fileName: string) {
+    setErrorMessage(null);
+    const response = await ipcClient.backup.delete({ fileName });
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return;
+    }
+
+    setFeedback(`Backup "${fileName}" dihapus.`);
+    await refreshAllMediaData();
+  }
+
   return (
     <AppShell
       appName={runtimeInfo?.name ?? APP_NAME}
@@ -1009,8 +1115,15 @@ export function App() {
           key={`${settings.masterVolume}-${settings.timezone}-${settings.startMinimized}-${settings.minimizeToTray}-${settings.autostart}`}
           settings={settings}
           storageInfo={storageInfo}
+          backups={backups}
           onSaveSettings={handleSaveSettings}
           onRefreshStorageInfo={() => void handleRefreshStorageInfo()}
+          onCreateBackup={handleCreateBackup}
+          onExportBackup={handleExportBackup}
+          onSelectBackupToInspect={handleSelectBackupToInspect}
+          onInspectLocalBackup={handleInspectLocalBackup}
+          onRestoreBackup={handleRestoreBackup}
+          onDeleteBackup={handleDeleteBackup}
         />
       )}
     </AppShell>

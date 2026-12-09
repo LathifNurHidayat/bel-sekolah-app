@@ -146,7 +146,11 @@ function resolveActionColumnTuple(
 }
 
 export class ScheduleRepository {
-  constructor(private readonly db: Database.Database) {}
+  constructor(private db: Database.Database) {}
+
+  updateConnection(nextDb: Database.Database): void {
+    this.db = nextDb;
+  }
 
   findAllWithDetails(filter?: { profileId?: number }): ScheduleWithDetailsRow[] {
     const scheduleRows = (

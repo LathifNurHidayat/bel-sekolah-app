@@ -67,7 +67,11 @@ function mapRowToRecord(row: RawAudioRow): AudioRecord {
 }
 
 export class AudioRepository {
-  constructor(private readonly db: Database.Database) {}
+  constructor(private db: Database.Database) {}
+
+  updateConnection(nextDb: Database.Database): void {
+    this.db = nextDb;
+  }
 
   findAllWithUsage(): AudioWithUsageRecord[] {
     const rows = this.db

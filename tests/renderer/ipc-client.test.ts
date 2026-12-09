@@ -290,6 +290,24 @@ describe('ipcClient', () => {
             announcementCount: 0
           }
         }))
+      },
+      backup: {
+        list: vi.fn(async () => ({ ok: true as const, data: [] })),
+        create: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        exportToFile: vi.fn(async () => ({ ok: true as const, data: null })),
+        selectAndInspect: vi.fn(async () => ({ ok: true as const, data: null })),
+        inspectLocal: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        restore: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'OPERATIONAL_ERROR' as const, message: 'Not implemented' }
+        })),
+        delete: vi.fn(async () => ({ ok: true as const, data: { fileName: 'test.zip' } }))
       }
     };
 
@@ -317,5 +335,8 @@ describe('ipcClient', () => {
 
     const settingsRes = await ipcClient.settings.get();
     expect(settingsRes.ok).toBe(true);
+
+    const backupListRes = await ipcClient.backup.list();
+    expect(backupListRes).toEqual({ ok: true, data: [] });
   });
 });

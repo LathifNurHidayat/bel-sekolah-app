@@ -1,18 +1,30 @@
 import { useState, type FormEvent } from 'react';
-import type { AppSettings, StorageInfo } from '@shared/contracts/ipc';
+import type {
+  AppSettings,
+  BackupArchiveInfo,
+  BackupInspectionResult,
+  StorageInfo
+} from '@shared/contracts/ipc';
 import type { SettingsUpdateInput } from '@shared/schemas/ipc';
 import { Alert } from '@/components/arc/alert/alert';
 import { Badge } from '@/components/arc/badge/badge';
 import { Button } from '@/components/arc/button/button';
 import { Switch } from '@/components/arc/switch/switch';
-import { formatFileSize } from '@/lib/format';
+import { formatDateTimeReadable, formatFileSize } from '@/lib/format';
 import styles from '@/app/App.module.css';
 
 interface SettingsPanelProps {
   settings: AppSettings;
   storageInfo: StorageInfo | null;
+  backups: BackupArchiveInfo[];
   onSaveSettings: (input: SettingsUpdateInput) => Promise<boolean>;
   onRefreshStorageInfo: () => void;
+  onCreateBackup: () => Promise<void>;
+  onExportBackup: () => Promise<void>;
+  onSelectBackupToInspect: () => Promise<BackupInspectionResult | null>;
+  onInspectLocalBackup: (fileName: string) => Promise<BackupInspectionResult | null>;
+  onRestoreBackup: (filePath: string) => Promise<boolean>;
+  onDeleteBackup: (fileName: string) => Promise<void>;
 }
 
 const COMMON_TIMEZONES = [
@@ -25,8 +37,15 @@ const COMMON_TIMEZONES = [
 export function SettingsPanel({
   settings,
   storageInfo,
+  backups,
   onSaveSettings,
-  onRefreshStorageInfo
+  onRefreshStorageInfo,
+  onCreateBackup,
+  onExportBackup,
+  onSelectBackupToInspect,
+  onInspectLocalBackup,
+  onRestoreBackup,
+  onDeleteBackup
 }: SettingsPanelProps) {
   const [masterVolume, setMasterVolume] = useState(settings.masterVolume);
   const [timezone, setTimezone] = useState(settings.timezone);
@@ -34,6 +53,8 @@ export function SettingsPanel({
   const [minimizeToTray, setMinimizeToTray] = useState(settings.minimizeToTray);
   const [autostart, setAutostart] = useState(settings.autostart);
   const [saving, setSaving] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [pendingRestore, setPendingRestore] = useState<BackupInspectionResult | null>(null);
 
   const timezoneOptions = COMMON_TIMEZONES.includes(
     settings.systemTimezone as (typeof COMMON_TIMEZONES)[number]
@@ -120,7 +141,7 @@ export function SettingsPanel({
               onCheckedChange={setMinimizeToTray}
             />
             <Switch
-              label="Jalankan otomatis saat login komputer (Autostart — registrasi OS aktif di M7)"
+              label="Jalankan otomatis saat login komputer (Autostart Windows &amp; Linux)"
               checked={autostart}
               onCheckedChange={setAutostart}
             />
@@ -178,23 +199,152 @@ export function SettingsPanel({
 
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
-          <h3 className={styles.sectionTitle}>Backup &amp; Restore</h3>
-          <Badge tone="info" size="sm">
-            Milestone 7
-          </Badge>
+          <h3 className={styles.sectionTitle}>Backup &amp; Restore ({backups.length})</h3>
+          <div className={styles.audioActions}>
+            <Button
+              size="sm"
+              variant="primary"
+              loading={backupBusy}
+              onClick={() => {
+                setBackupBusy(true);
+                void onCreateBackup().finally(() => setBackupBusy(false));
+              }}
+            >
+              Buat Backup Lokal
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={backupBusy}
+              onClick={() => {
+                setBackupBusy(true);
+                void onExportBackup().finally(() => setBackupBusy(false));
+              }}
+            >
+              Ekspor Backup ke...
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={backupBusy}
+              onClick={() => {
+                setBackupBusy(true);
+                void onSelectBackupToInspect()
+                  .then((inspected) => {
+                    if (inspected) {
+                      setPendingRestore(inspected);
+                    }
+                  })
+                  .finally(() => setBackupBusy(false));
+              }}
+            >
+              Pilih File Backup (.zip)...
+            </Button>
+          </div>
         </div>
+
         <p className={styles.audioMeta}>
-          Ekspor cadangan database SQLite beserta seluruh file audio &amp; TTS serta fitur restore
-          tervalidasi akan diaktifkan pada tahap Milestone 7.
+          Backup mencakup database SQLite (online WAL snapshot), audio perpustakaan, hasil TTS, dan
+          manifest SHA-256. Sebelum restore diterapkan, sistem selalu membuat safety backup otomatis.
         </p>
-        <div className={styles.audioActions}>
-          <Button size="sm" variant="secondary" disabled>
-            Buat Backup (M7)
-          </Button>
-          <Button size="sm" variant="secondary" disabled>
-            Restore dari Backup (M7)
-          </Button>
-        </div>
+
+        {pendingRestore ? (
+          <Alert tone="warning" title={`Konfirmasi Restore: ${pendingRestore.fileName}`}>
+            <div className={styles.dashboardGrid}>
+              <span>
+                Dibuat: {formatDateTimeReadable(pendingRestore.createdAt)} &middot; Versi App:{' '}
+                {pendingRestore.appVersion} &middot; Schema DB v{pendingRestore.schemaVersion}{' '}
+                &middot; {pendingRestore.audioCount} audio &middot; {pendingRestore.announcementCount}{' '}
+                pengumuman ({formatFileSize(pendingRestore.sizeBytes)}).
+              </span>
+              <span>
+                Data aktif saat ini akan dicadangkan otomatis sebagai safety backup sebelum ditimpa.
+              </span>
+              <div className={styles.audioActions}>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  loading={backupBusy}
+                  onClick={() => {
+                    setBackupBusy(true);
+                    void onRestoreBackup(pendingRestore.filePath)
+                      .then((ok) => {
+                        if (ok) {
+                          setPendingRestore(null);
+                        }
+                      })
+                      .finally(() => setBackupBusy(false));
+                  }}
+                >
+                  Konfirmasi &amp; Pulihkan Data
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={backupBusy}
+                  onClick={() => setPendingRestore(null)}
+                >
+                  Batal
+                </Button>
+              </div>
+            </div>
+          </Alert>
+        ) : null}
+
+        {backups.length === 0 ? (
+          <p className={styles.emptyInline}>
+            Belum ada file backup lokal di folder aplikasi. Klik &ldquo;Buat Backup Lokal&rdquo;
+            untuk membuat cadangan pertama.
+          </p>
+        ) : (
+          <ul className={styles.playlistItems}>
+            {backups.map((item) => (
+              <li key={item.filePath} className={styles.playlistItemRow}>
+                <div className={styles.audioInfo}>
+                  <span className={styles.playlistItemLabel}>
+                    <strong>{item.fileName}</strong>{' '}
+                    {item.label ? <Badge size="sm">{item.label}</Badge> : null}
+                  </span>
+                  <span className={styles.audioMeta}>
+                    {formatDateTimeReadable(item.createdAt)} &middot; {formatFileSize(item.sizeBytes)}
+                    {item.schemaVersion !== null ? ` · Schema v${item.schemaVersion}` : ''}
+                    {item.audioCount !== null ? ` · ${item.audioCount} audio` : ''}
+                  </span>
+                </div>
+                <div className={styles.audioActions}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={backupBusy}
+                    onClick={() => {
+                      setBackupBusy(true);
+                      void onInspectLocalBackup(item.fileName)
+                        .then((inspected) => {
+                          if (inspected) {
+                            setPendingRestore(inspected);
+                          }
+                        })
+                        .finally(() => setBackupBusy(false));
+                    }}
+                  >
+                    Pulihkan
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={backupBusy}
+                    onClick={() => {
+                      setBackupBusy(true);
+                      void onDeleteBackup(item.fileName).finally(() => setBackupBusy(false));
+                    }}
+                  >
+                    Hapus
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

@@ -67,7 +67,11 @@ const BASE_SELECT_SQL = `
 `;
 
 export class AnnouncementRepository {
-  constructor(private readonly db: Database.Database) {}
+  constructor(private db: Database.Database) {}
+
+  updateConnection(nextDb: Database.Database): void {
+    this.db = nextDb;
+  }
 
   findAllWithDetails(): AnnouncementRow[] {
     const rows = this.db

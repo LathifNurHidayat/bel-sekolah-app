@@ -53,7 +53,14 @@ export const IPC_CHANNELS = {
   SCHEDULER_STATE_CHANGED: 'scheduler:state-changed',
   SETTINGS_GET: 'settings:get',
   SETTINGS_UPDATE: 'settings:update',
-  SETTINGS_GET_STORAGE_INFO: 'settings:get-storage-info'
+  SETTINGS_GET_STORAGE_INFO: 'settings:get-storage-info',
+  BACKUP_LIST: 'backup:list',
+  BACKUP_CREATE: 'backup:create',
+  BACKUP_EXPORT: 'backup:export',
+  BACKUP_SELECT_AND_INSPECT: 'backup:select-and-inspect',
+  BACKUP_INSPECT_LOCAL: 'backup:inspect-local',
+  BACKUP_RESTORE: 'backup:restore',
+  BACKUP_DELETE: 'backup:delete'
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
